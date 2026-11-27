@@ -14,7 +14,7 @@ set(APP_NAME "StorminNormin")
 set(APP_DESC "A falling drifting stormy field that")
 set(APP_DESC "${APP_DESC} mesmerizes on your desktop.")
 
-set(APP_VERSION "26.11.17")
+set(APP_VERSION "26.11.27")
 set(APP_VERSION_MINOR "00")
 
 set(APP_AUTHOR "Mark James Capella")
@@ -60,92 +60,26 @@ else()
 endif()
 
 ##
-# Dependency Checking & Auto-APT Message Generator.
+# Required Build Dependencies.
 #
 find_package(PkgConfig REQUIRED QUIET)
 
-# Detect Package Manager
-find_program(DNF_CMD dnf)
-find_program(APT_CMD apt-get)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
+find_package(TBB REQUIRED)
+find_package(PNG REQUIRED)
+find_package(Vulkan REQUIRED)
+find_package(X11 REQUIRED)
 
-if (DNF_CMD)
-    set(PKG_INDEX "3")
-    set(PKG_MGR_INSTALL "To fix, run:\n\n   sudo dnf install")
-elseif (APT_CMD)
-    set(PKG_INDEX "2")
-    set(PKG_MGR_INSTALL "To fix, run:\n\n   sudo apt install")
-else()
-    set(PKG_INDEX "2")
-    set(PKG_MGR_INSTALL "To fix, install with your package manager:\n\n   ")
-endif()
-
-set(MISSING_PACKAGES "")
-set(DEPENDENCY_LIST
-    "PROG|git|git|git"
-    "PROG|make|build-essential|@development-tools"
-    "PROG|wmctrl|wmctrl|wmctrl"
-    "PROG|glslc|glslc|shaderc-tools"
-    "CMAKE|Qt6Core|qt6-base-dev|qt6-qtbase-devel"
-    "CMAKE|Qt6Widgets|qt6-base-dev|qt6-qtbase-devel"
-    "CMAKE|TBB|libtbb-dev|tbb-devel"
-    "CMAKE|PNG|libpng-dev|libpng-devel"
-    "CMAKE|Vulkan|libvulkan-dev|vulkan-headers"
-    "CMAKE|X11|libx11-dev|libX11-devel"
-    "PKG|xft|libxft-dev|libXft-devel"
-    "PKG|xfixes|libxfixes-dev|libXfixes-devel"
-    "PKG|xrender|libxrender-dev|libXrender-devel"
-    "PKG|xext|libxext-dev|libXext-devel"
-    "PKG|xcomposite|libxcomposite-dev|libXcomposite-devel"
-    "PKG|glib-2.0|libglib2.0-dev|glib2-devel"
-    "PKG|dbus-1|libdbus-1-dev|dbus-devel"
-    "PKG|fontconfig|libfontconfig1-dev|fontconfig-devel"
-    "PKG|freetype2|libfreetype6-dev|freetype-devel"
-    "PKG|xkbcommon|libxkbcommon-dev|libxkbcommon-devel"
-    "PKG|xcomposite|libxcomposite-dev|libXcomposite-devel"
-)
-
-foreach(ITEM IN LISTS DEPENDENCY_LIST)
-    string(REPLACE "|" ";" ITEM_SPLIT "${ITEM}")
-    list(GET ITEM_SPLIT 0 FIND_TYPE)
-    list(GET ITEM_SPLIT 1 TARGET_NAME)
-    list(GET ITEM_SPLIT ${PKG_INDEX} DISTRO_PKG)
-
-    set(FOUND_FLAG FALSE)
-    if (FIND_TYPE STREQUAL "PROG")
-        find_program(PROG_PATH_${TARGET_NAME} ${TARGET_NAME} QUIET)
-        if (PROG_PATH_${TARGET_NAME})
-            set(FOUND_FLAG TRUE)
-        endif()
-    elseif (FIND_TYPE STREQUAL "CMAKE")
-        find_package(${TARGET_NAME} QUIET)
-        if (${TARGET_NAME}_FOUND OR ${${TARGET_NAME}_FOUND})
-            set(FOUND_FLAG TRUE)
-        endif()
-    elseif (FIND_TYPE STREQUAL "PKG")
-        pkg_check_modules(PKG_${TARGET_NAME} QUIET ${TARGET_NAME})
-        if (PKG_${TARGET_NAME}_FOUND)
-            set(FOUND_FLAG TRUE)
-        endif()
-    endif()
-
-    if (NOT FOUND_FLAG)
-        list(APPEND MISSING_PACKAGES ${DISTRO_PKG})
-    endif()
-endforeach()
-
-# Warn & stop with missing packages list.
-if (MISSING_PACKAGES)
-    list(REMOVE_DUPLICATES MISSING_PACKAGES)
-    string(JOIN " " MISSING_PKG_STR ${MISSING_PACKAGES})
-    set(STATUS0 "${COLOR_YELLOW}\nRequired build dependencies are missing.")
-    message(NOTICE "${STATUS0}")
-    set(STATUS1 "${COLOR_GREEN}${PKG_MGR_INSTALL} ${MISSING_PKG_STR}")
-    set(STATUS1 "${STATUS1}${COLOR_NORMAL}")
-    message(NOTICE "")
-    message(NOTICE "${STATUS1}")
-    message(NOTICE "")
-    message(FATAL_ERROR "")
-endif()
+pkg_check_modules(XFT REQUIRED xft)
+pkg_check_modules(XFIXES REQUIRED xfixes)
+pkg_check_modules(XRENDER REQUIRED xrender)
+pkg_check_modules(XEXT REQUIRED xext)
+pkg_check_modules(XCOMPOSITE REQUIRED xcomposite)
+pkg_check_modules(GLIB REQUIRED glib-2.0)
+pkg_check_modules(DBUS REQUIRED dbus-1)
+pkg_check_modules(FONTCONFIG REQUIRED fontconfig)
+pkg_check_modules(FREETYPE REQUIRED freetype2)
+pkg_check_modules(XKBCOMMON REQUIRED xkbcommon)
 
 ##
 # Build widget project.

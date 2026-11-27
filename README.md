@@ -19,7 +19,7 @@
 
 ## Installation.
 
-> KDE, Ubuntu/Gnome, or OpenBox-like Window Managers are supported.
+> KDE, Ubuntu/Gnome, OpenBox & Xfwm4 are currently supported.
 >
 > Basically, an X11 based DisplayManager, with TrueColor32 capable
 > Window Manager (Kwin, Openbox, Fluxbox, Xfwm4, Mutter/Gnome).
@@ -36,7 +36,19 @@
     git clone https://github.com/markcapella/StorminNormin
     cd StorminNormin
 
-## Basic development.
+### Install your dependencies.
+
+For debian / Apt use:
+```bash
+./installAptDeps
+```
+
+For Fedora / Dnf use:
+```bash
+./installDnfDeps
+```
+
+## Build cycle:
 
 ### Install.
 

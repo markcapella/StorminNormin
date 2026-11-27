@@ -30,6 +30,20 @@ TEXT_BOLD=$(getColorCode bold)
             "$PROJ""${COLOR_NORMAL}"
     fi
 
+    # Check for installed dependencies.
+    if [ ! -f "PRE_REQS_INSTALLED" ]; then
+        echo
+        echo -e "${COLOR_RED}Install the project dependencies.${COLOR_NORMAL}"
+        echo
+        echo -e "${COLOR_GREEN}   For debian / Apt use:"\
+            "./installAptDeps${COLOR_NORMAL}"
+        echo -e "${COLOR_GREEN}   For Fedora / Dnf use:"\
+            "./installDnfDeps${COLOR_NORMAL}"
+        echo
+        RESULT="1"
+        exit "$RESULT"
+    fi
+
     if [ ! -d "$PROJ" ]; then
         ./startProj "$PROJ"
         echo
