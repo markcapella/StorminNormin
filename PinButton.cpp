@@ -5,11 +5,6 @@
  * Simple class to represent a PinButton.
  *
  */
-PinButton::PinButton(double mXPos, double mYPos) :
-    Button(mXPos, mYPos){}
-
-// Provides dynamic_cast<PinButton*> type cast ability.
-PinButton::~PinButton(){}
 
 /**
  * Draws the PinButton.

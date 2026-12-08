@@ -248,8 +248,7 @@ StickyWindow::initVisualTransparency() {
  * This method returns StickyWindows internal x11 window.
  */
 Window
-StickyWindow::getX11Window() const
-{
+StickyWindow::getX11Window() const {
     if (!mX11Window) {
         cout << XCOLOR_RED << APP_NAME << ": Is referencing mX11Window "
             "before its been assigned." << XCOLOR_NORMAL << endl;
@@ -457,8 +456,10 @@ StickyWindow::createAllWindowButtons() {
 
     mQuitButton = new QuitButton(mSettingsHelper->
         getWindowWidth() - Button::BUTTON_WIDTH, 0);
+
     mConfigButton = new ConfigButton(0, mSettingsHelper->
         getWindowHeight() - Button::BUTTON_HEIGHT);
+
     mMoveButton = new MoveButton(0, 0);
 
     mSizeButton = new SizeButton(mSettingsHelper->
@@ -957,6 +958,24 @@ StickyWindow::handleX11EventQueue() {
                 unPressAllWindowButtons();
                 mIsMouseClicked = false;
                 break;
+
+            // Set cursor of relevant control on window entry.
+            case EnterNotify: {
+                const QPoint CROSSING_POS(event.xcrossing.x,
+                    event.xcrossing.y);
+                for (Button* button : mButtons) {
+                    if (button->getQRect().contains(CROSSING_POS)) {
+                        //button->setCursor(getX11Window());
+                        break;
+                    }
+                }
+                break;
+            }
+
+            // Reset cursor on window exit.
+            case LeaveNotify: {
+                break;
+            }
         }
     }
     return false;

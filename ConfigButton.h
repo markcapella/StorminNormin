@@ -9,9 +9,7 @@
 class ConfigButton : public Button {
     public:
         ConfigButton(const double mXPos, const double mYPos) :
-            Button(mXPos, mYPos) {
-            setHasDialog(true);
-        }
+            Button(mXPos, mYPos) { setHasDialog(true); }
 
         void draw(const Window window) override;
 

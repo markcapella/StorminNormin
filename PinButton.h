@@ -4,10 +4,10 @@
 /**
  * Simple class to represent a PinButton.
  */
- class PinButton : public Button {
+class PinButton : public Button {
     public:
-        PinButton(const double mXPos, const double mYPos);
-        ~PinButton() override;
+        PinButton(const double mXPos, const double mYPos) :
+            Button(mXPos, mYPos) { }
 
         void draw(const Window window) override;
 

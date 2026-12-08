@@ -9,7 +9,7 @@
 class QuitButton : public Button {
     public:
         QuitButton(const double mXPos, const double mYPos) :
-            Button(mXPos, mYPos){}
+            Button(mXPos, mYPos) { }
 
         void draw(const Window window) override;
 

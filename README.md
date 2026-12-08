@@ -27,10 +27,6 @@
 > Tiling managers such as Awesome may run but without pointer event
 > transparency.
 
-### Install Pre-reqs.
-
-> This is automated. The build system will warn you of missing packages.
-
 ### Clone StorminNormin source folder, and cd into it.
 
     git clone https://github.com/markcapella/StorminNormin

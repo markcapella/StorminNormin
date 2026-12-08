@@ -9,9 +9,7 @@
 class MoveButton : public Button {
     public:
         MoveButton(const double mXPos, const double mYPos) :
-            Button(mXPos, mYPos) {
-            setDraggable(true);
-        }
+            Button(mXPos, mYPos) { setDraggable(true); }
 
         void draw(const Window window) override;
 

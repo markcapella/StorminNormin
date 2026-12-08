@@ -14,7 +14,7 @@ set(APP_NAME "StorminNormin")
 set(APP_DESC "A falling drifting stormy field that")
 set(APP_DESC "${APP_DESC} mesmerizes on your desktop.")
 
-set(APP_VERSION "26.11.27")
+set(APP_VERSION "26.12.08")
 set(APP_VERSION_MINOR "00")
 
 set(APP_AUTHOR "Mark James Capella")
@@ -150,30 +150,29 @@ target_compile_definitions(${WIDGET_PROJECT} PRIVATE
 # All Include sources.
 target_include_directories(${WIDGET_PROJECT} PRIVATE
     ${X11_INCLUDE_DIR}
-    ${PKG_xcomposite_INCLUDE_DIRS}
+    ${XCOMPOSITE_INCLUDE_DIRS}
     ${XFIXES_INCLUDE_DIRS}
     ${XRENDER_INCLUDE_DIRS}
     ${XEXT_INCLUDE_DIRS}
-    ${XCOMP_INCLUDE_DIRS}
     ${PNG_INCLUDE_DIRS}
 )
 
 # All linker libs.
-target_link_options(${WIDGET_PROJECT} PRIVATE -pthread)
-
 target_link_libraries(${WIDGET_PROJECT} PRIVATE
     Qt6::Core Qt6::Widgets
     ${X11_LIBRARIES}
-    ${PKG_xcomposite_LIBRARIES}
+    ${XCOMPOSITE_LIBRARIES}
     X11::Xft
     ${XFIXES_LIBRARIES}
     ${XRENDER_LIBRARIES}
     ${XEXT_LIBRARIES}
-    ${XCOMP_LIBRARIES}
     ${PNG_LIBRARIES}
     TBB::tbb
     Vulkan::Vulkan
 )
+
+# All linker opts.
+target_link_options(${WIDGET_PROJECT} PRIVATE -pthread)
 
 ##
 # Display leak report after app runs.

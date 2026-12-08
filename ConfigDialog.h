@@ -51,19 +51,17 @@ class ConfigDialog : public QDialog {
          */
         void loadConfigDialog();
 
-    private:
-        /**
-         * Load dialog with DEFAULT settings values.
-         */
-        void loadConfigDialogWithDefaults();
-
-    public:
         /**
          * Update any runtime dialog controls, range settings, etc.
          */
         void updateConfigDialog();
 
     private:
+        /**
+         * Load dialog with DEFAULT settings values.
+         */
+        void loadConfigDialogWithDefaults();
+
         /**
          * Init per-tab Form-Row Helper getters and setters. These
          * get & set Settings by row in each of the Dialog tab-forms.
@@ -120,6 +118,11 @@ class ConfigDialog : public QDialog {
          */
         void sendConfigDialogUpdatedEvent(
             const bool canvasNeedsRedraw);
+
+        /**
+         * Keep users preferred Dialog size.
+         */
+        void resizeEvent(QResizeEvent* event) override;
 
         /**
          * Show this apps "About" dialog.

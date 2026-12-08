@@ -8,8 +8,6 @@
 ColorButton::ColorButton(const QString title, QWidget* parent) :
     QPushButton(parent), mTitle(title), mColor(Qt::white) {
 
-//    mTitle = title;
-
     setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     updateButtonStyle();
 
