@@ -915,18 +915,6 @@ const QStringList DESKTOP_OVERHANG_HINT = {
     "Включите функцию штормового окна, чтобы оно выходило за правый или нижний край рабочего стола."
 };
 
-const QStringList SHOW_PIN_ON_WINDOW_HOVER_HINT = {
-    "Enable or disable the Pin button icon when the storm window is hovered.",
-    "Aktivieren oder deaktivieren Sie das Pinn-Button-Symbol, wenn das Sturmfenster überfahren wird.",
-    "Habilitar o deshabilitar el icono del botón de fijar cuando se pasa el cursor sobre la ventana de tormenta.",
-    "Activer ou désactiver l'icône du bouton Épingler lorsque la fenêtre de tempête est survolée.",
-    "Abilitare o disabilitare l'icona del pulsante Pin quando la finestra temporale è passata sopra.",
-    "ストームウィンドウにカーソルを合わせたときにピンボタンのアイコンを有効または無効にします。",
-    "Schakel het pictogram van de Pin-knop in of uit wanneer het stormraam wordt zwevend.",
-    "Ative ou desative o ícone do botão Fixar quando a janela de tempestade estiver sendo sobrevoada.",
-    "Включение или отключение значка кнопки Закрепить при наведении курсора на штормовое окно."
-};
-
 const QStringList AUTOHIDE_CONTROLS_HINT = {
     "Enable or disable automatic hide of the storm window corner control buttons after a delay.",
     "Aktivieren oder deaktivieren Sie das automatische Ausblenden der Steuerelementschaltflächen in den Ecken des Sturmfensters nach einer Verzögerung.",
@@ -1091,7 +1079,6 @@ const vector<QStringList> ALL_TRANSLATIONS = {
     ON_TOP_INSTEAD_HINT,
     PREFERRED_DESKTOP_HINT,
     SHOW_ICONS_ON_BUTTONS_HINT,
-    SHOW_PIN_ON_WINDOW_HOVER_HINT,
     SHOW_SETTINGS_HINTS_HINT,
 
     /**

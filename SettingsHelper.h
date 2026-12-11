@@ -46,7 +46,6 @@ class SettingsHelper {
         static inline const QString PREFERRED_DESKTOP         = "Preferred Desktop";
         static inline const QString DESKTOP_OVERHANG          = "Allow Desktop Overhang";
 
-        static inline const QString SHOW_PIN_ON_WINDOW_HOVER  = "Show Pin on Window Hover";
         static inline const QString AUTOHIDE_CONTROLS         = "Auto hide Controls";
         static inline const QString AUTOHIDE_DELAY            = "Auto hide Delay";
 
@@ -78,7 +77,6 @@ class SettingsHelper {
         static inline const QString PREFERRED_DESKTOP_HINT         = "Enable the storm window on one preferred desktop, or on all of them.";
         static inline const QString DESKTOP_OVERHANG_HINT          = "Enable the storm window to extend beyond the right or bottom edges of the desktop.";
 
-        static inline const QString SHOW_PIN_ON_WINDOW_HOVER_HINT  = "Enable or disable the Pin button icon when the storm window is hovered.";
         static inline const QString AUTOHIDE_CONTROLS_HINT         = "Enable or disable automatic hide of the storm window corner control buttons after a delay.";
         static inline const QString AUTOHIDE_DELAY_HINT            = "Select the delay for automatic hide of the storm window corner control buttons.";
 
@@ -225,12 +223,6 @@ class SettingsHelper {
               .rangeMaximum = numeric_limits<int>::max()
             },
 
-            { .tabname = ADVANCED_TABNAME, .name = SHOW_PIN_ON_WINDOW_HOVER,
-              .hint = SHOW_PIN_ON_WINDOW_HOVER_HINT,
-              .valueType = BOOL_VALUETYPE, .initialValue = "true",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
             { .tabname = ADVANCED_TABNAME, .name = AUTOHIDE_CONTROLS,
               .hint = AUTOHIDE_CONTROLS_HINT,
               .valueType = BOOL_VALUETYPE, .initialValue = "false",
