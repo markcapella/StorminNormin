@@ -983,6 +983,11 @@ const QStringList SNOW_FLAKES_TABNAME_SET = {
     "Снежные хлопья"
 };
 
+const QStringList STORM_TABNAME_SET = {
+    "Storm", "Sturm", "Tormenta", "Tempête", "Tempesta",
+    "嵐","Storm", "Tempestade", "Шторм"
+};
+
 const QStringList ADVANCED_TABNAME_SET = {
     "Advanced", "Fortgeschritten", "avanzada", "Avancé", "Avanzato",
     "高度な", "Geavanceerd", "Avançado", "Продвинутый"
@@ -1088,5 +1093,6 @@ const vector<QStringList> ALL_TRANSLATIONS = {
     FLAKE_COUNT_HINTS_SET,
 
     SNOW_FLAKES_TABNAME_SET,
+    STORM_TABNAME_SET,
     ADVANCED_TABNAME_SET
 };

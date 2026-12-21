@@ -9,11 +9,12 @@ class XHelper {
     typedef int MapState;
 
     public:
-        struct WindowShapeResult {
-            int shapeInputSet;
-            unsigned int width;
-            unsigned int height;
-            bool success;
+
+        struct FrameExtents {
+            unsigned long left = 0;
+            unsigned long right = 0;
+            unsigned long top = 0;
+            unsigned long bottom = 0;
         };
 
         /**
@@ -92,7 +93,7 @@ class XHelper {
          * This method returns the maximum number of allowable
          * workspaces, where the OS allows multiple / virtual workspaces.
          *
-         * Result == -1 means one big workspace is visible (Viewport).
+         * Result == 1 means one big workspace is visible (Viewport).
          */
         long getMaximumDesktops();
 
@@ -147,7 +148,7 @@ class XHelper {
         /**
          * Getter for Decorated Window Size.
          */
-        QSize getWindowFrameOffset(const Window window);
+        FrameExtents getWindowFrameExtents(const Window window);
 
         /**
          * Getter for Window Mapstate.
@@ -218,28 +219,6 @@ class XHelper {
          * This method checks if a window is a dock.
          */
         bool isWindowDock(const Window window);
-
-        /**
-         * Find toplevel for reparented decorations.
-         */
-        Window getToplevelOfWindow(const Window window);
-
-        /**
-         * Queries and resolves XShape extents with an optional fallback.
-         */
-        WindowShapeResult getWindowShapeExtents(const Window eachWindow,
-            const Window receivingWindow);
-
-        /**
-         * Generic helper to query the shape extents for any given window.
-         */
-        WindowShapeResult queryWindowShape(const Window window);
-
-        /**
-         * Generic helper to query the shape extents for any given window.
-         */
-        QRect getEffectiveRect(const Window topWindow,
-            const QRect windowRect);
 
         /**
          * Check window _NET_WM_STATE for _NET_WM_STATE_FULLSCREEN.

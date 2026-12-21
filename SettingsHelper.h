@@ -5,20 +5,23 @@
  * SettingsHelper provides a permanant keyed values
  * store for user preferences in a file tied to appName.
  */
-enum SettingsPropertyType {
-    NONE_VALUETYPE,
-    BOOL_VALUETYPE,
-    COLOR_VALUETYPE,
-    SLIDER_VALUETYPE,
-    DIVIDER_VALUETYPE,
-    COMBOBOX_VALUETYPE
-};
 
 class SettingsHelper {
 
     public:
+
+        enum SettingsPropertyType {
+            NONE_VALUETYPE,
+            BOOL_VALUETYPE,
+            COLOR_VALUETYPE,
+            SLIDER_VALUETYPE,
+            DIVIDER_VALUETYPE,
+            COMBOBOX_VALUETYPE
+        };
+
         // Tab groups.
         static inline const QString SNOW_FLAKES_TABNAME       = "Snow Flakes";
+        static inline const QString STORM_TABNAME             = "Storm";
         static inline const QString ADVANCED_TABNAME          = "Advanced";
 
         /**
@@ -140,46 +143,42 @@ class SettingsHelper {
               .rangeMinimum = numeric_limits<int>::min(),
               .rangeMaximum = numeric_limits<int>::max()
             },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = "d1", .hint = "",
-              .valueType = DIVIDER_VALUETYPE, .initialValue = "5",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
 
-            { .tabname = SNOW_FLAKES_TABNAME, .name = WIND_STRENGTH,
+            // Storm Attributes Tab.
+
+            { .tabname = STORM_TABNAME, .name = WIND_STRENGTH,
               .hint = WIND_STRENGTH_HINT,
               .valueType = SLIDER_VALUETYPE, .initialValue = "100",
               .rangeMinimum = 0, .rangeMaximum = 300
             },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = WIND_LENGTH,
+            { .tabname = STORM_TABNAME, .name = WIND_LENGTH,
               .hint = WIND_LENGTH_HINT,
               .valueType = SLIDER_VALUETYPE, .initialValue = "30",
               .rangeMinimum = 3, .rangeMaximum = 50
             },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = WIND_BURST_LENGTH,
+            { .tabname = STORM_TABNAME, .name = WIND_BURST_LENGTH,
               .hint = WIND_BURST_LENGTH_HINT,
               .valueType = SLIDER_VALUETYPE, .initialValue = "5",
               .rangeMinimum = 5, .rangeMaximum = 10
             },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = "d2", .hint = "",
+            { .tabname = STORM_TABNAME, .name = "d2", .hint = "",
               .valueType = DIVIDER_VALUETYPE, .initialValue = "5",
               .rangeMinimum = numeric_limits<int>::min(),
               .rangeMaximum = numeric_limits<int>::max()
             },
-
-            { .tabname = SNOW_FLAKES_TABNAME, .name = BACKGROUND_COLOR,
+            { .tabname = STORM_TABNAME, .name = BACKGROUND_COLOR,
               .hint = BACKGROUND_COLOR_HINT,
               .valueType = COLOR_VALUETYPE, .initialValue = "#0055ff",
               .rangeMinimum = numeric_limits<int>::min(),
               .rangeMaximum = numeric_limits<int>::max()
             },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = BACKGROUND_OPACITY,
+            { .tabname = STORM_TABNAME, .name = BACKGROUND_OPACITY,
               .hint = BACKGROUND_OPACITY_HINT,
               .valueType = SLIDER_VALUETYPE, .initialValue = "50",
               .rangeMinimum = 0, .rangeMaximum = 255
             },
 
-            // Advanced Tab.
+            // Advanced Widget Tab.
 
             { .tabname = ADVANCED_TABNAME, .name = APP_LANGUAGE,
               .hint = APP_LANGUAGE_HINT,

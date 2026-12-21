@@ -29,59 +29,48 @@ ConfigDialog::ConfigDialog(QWidget* parent) : QDialog(parent) {
     // Init tab-row getters/setters.
     initFormRowGetterSetters();
 
+    // Create a form layout for each tab group.
+    for (int tab = 0; tab < mSettingsTabs.size(); tab++) {
+        mSettingsTabs[tab].form = new QFormLayout();
+        mSettingsTabs[tab].form->setContentsMargins(
+            0, FORM_TOP_BOTTOM_SPACING,
+            0, FORM_TOP_BOTTOM_SPACING);
+        mSettingsTabs[tab].form->setVerticalSpacing(
+            FORM_LAYOUT_ROW_SPACING);
+        mSettingsTabs[tab].form->setLabelAlignment(Qt::AlignRight);
+        mSettingsTabs[tab].form->setFormAlignment(Qt::AlignLeft);
+    }
+
     // Create dialog, forms, & controls.
-    mSnowFlakesForm = new QFormLayout();
-    mSnowFlakesForm->setContentsMargins(0, FORM_TOP_BOTTOM_SPACING,
-        0, FORM_TOP_BOTTOM_SPACING);
-    mSnowFlakesForm->setVerticalSpacing(FORM_LAYOUT_ROW_SPACING);
-    mSnowFlakesForm->setLabelAlignment(Qt::AlignRight);
-    mSnowFlakesForm->setFormAlignment(Qt::AlignLeft);
-
-    mAdvancedForm = new QFormLayout();
-    mAdvancedForm->setContentsMargins(0, FORM_TOP_BOTTOM_SPACING,
-        0, FORM_TOP_BOTTOM_SPACING);
-    mAdvancedForm->setVerticalSpacing(FORM_LAYOUT_ROW_SPACING);
-    mAdvancedForm->setLabelAlignment(Qt::AlignRight);
-    mAdvancedForm->setFormAlignment(Qt::AlignLeft);
-
     createConfigDialog();
-
-    // Add the formlayout to a formcontainer.
-    // Add the formcontainer to a scrollarea.
-    QWidget* snowFlakesFormContainer = new QWidget(this);
-    QHBoxLayout* snowFlakesContainerLayout = new QHBoxLayout(
-        snowFlakesFormContainer);
-    snowFlakesContainerLayout->addStretch();
-    snowFlakesContainerLayout->addLayout(mSnowFlakesForm);
-    snowFlakesContainerLayout->addStretch();
-
-    QScrollArea* snowFlakesScrollArea = new QScrollArea(this);
-    snowFlakesScrollArea->setWidgetResizable(true);
-    snowFlakesScrollArea->setWidget(snowFlakesFormContainer);
-
-    // Add the formlayout to a formcontainer.
-    // Add the formcontainer to a scrollarea.
-    QWidget* advancedFormContainer = new QWidget(this);
-    QHBoxLayout* advancedContainerLayout = new QHBoxLayout(
-        advancedFormContainer);
-    advancedContainerLayout->addStretch();
-    advancedContainerLayout->addLayout(mAdvancedForm);
-    advancedContainerLayout->addStretch();
-
-    QScrollArea* advancedScrollArea = new QScrollArea(this);
-    advancedScrollArea->setWidgetResizable(true);
-    advancedScrollArea->setWidget(advancedFormContainer);
 
     // The whole thing wraps up into vbox layout.
     mTabWidget = new QTabWidget(this);
-
-    mTabWidget->addTab(snowFlakesScrollArea,
-        I18N(SettingsHelper::SNOW_FLAKES_TABNAME));
-    mTabWidget->addTab(advancedScrollArea,
-        I18N(SettingsHelper::ADVANCED_TABNAME));
-
     mMainLayout = new QVBoxLayout(this);
     mMainLayout->addWidget(mTabWidget);
+
+    // Add each formlayout to a formcontainer.
+    // Center each form vertically and horizontally.
+    for (int tab = 0; tab < mSettingsTabs.size(); tab++) {
+        QWidget* formContainer = new QWidget(this);
+        QVBoxLayout* containerLayout = new QVBoxLayout(formContainer);
+        containerLayout->addStretch();
+
+        QHBoxLayout* formLayout = new QHBoxLayout();
+        formLayout->setContentsMargins(0, 0, 0, 0);
+        formLayout->addStretch();
+        formLayout->addLayout(mSettingsTabs[tab].form);
+        formLayout->addStretch();
+
+        containerLayout->addLayout(formLayout);
+        containerLayout->addStretch();
+
+        QScrollArea* tabScrollArea = new QScrollArea(mTabWidget);
+        tabScrollArea->setWidgetResizable(true);
+        tabScrollArea->setWidget(formContainer);
+        mTabWidget->addTab(tabScrollArea, I18N(
+            mSettingsTabs[tab].tabName));
+    }
 
     // Create all buttons for the layout.
     mResetButton = new QPushButton(I18N("Reset"), this);
@@ -149,22 +138,20 @@ ConfigDialog::ConfigDialog(QWidget* parent) : QDialog(parent) {
  */
 void
 ConfigDialog::initFormRowGetterSetters() {
-
-    mSnowFlakesRowCount = 0;
-    mAdvancedFormRowCount = 0;
+    mSettingsTabs.clear();
 
     for (int row = 0; row < SettingsHelper::PROPERTIES.size(); row++) {
         const SettingsHelper::SettingsProperty THIS_SETTING =
             SettingsHelper::PROPERTIES[row];
 
-        if (THIS_SETTING.tabname == SettingsHelper::SNOW_FLAKES_TABNAME) {
-            mSnowFlakesRowCount++;
-            continue;
+        // Start a new tab group when the tab name changes.
+        if (mSettingsTabs.empty() || mSettingsTabs.back().tabName !=
+            THIS_SETTING.tabname) {
+            mSettingsTabs.push_back({ THIS_SETTING.tabname, 0, nullptr });
         }
 
-        if (THIS_SETTING.tabname == SettingsHelper::ADVANCED_TABNAME) {
-            mAdvancedFormRowCount++;
-        }
+        // Count settings in the current tab group.
+        mSettingsTabs.back().settingCount++;
     }
 }
 
@@ -176,32 +163,44 @@ void
 ConfigDialog::addFormRow(const int row, const QString key,
     QWidget* widget) {
 
-    if (row < mSnowFlakesRowCount) {
-        mSnowFlakesForm->addRow(key, widget);
+    if (row < 0 || row >= SettingsHelper::PROPERTIES.size()) {
         return;
     }
 
-    const int MAYBE_ADVANCED_ROW = row - mSnowFlakesRowCount;
-    if (MAYBE_ADVANCED_ROW < mAdvancedFormRowCount) {
-        mAdvancedForm->addRow(key, widget);
+    const QString TAB_NAME = SettingsHelper::PROPERTIES[row].tabname;
+
+    for (int tab = 0; tab < mSettingsTabs.size(); tab++) {
+        if (mSettingsTabs[tab].tabName == TAB_NAME) {
+            if (mSettingsTabs[tab].form) {
+                mSettingsTabs[tab].form->addRow(key, widget);
+            }
+            return;
+        }
     }
 }
 
 /**
  * This helper called from createConfigDialog() is used to
- * provide translated floating hints for settings in each row.
+ * retrieve the label widget associated with a setting row,
+ * for displaying translated floating hints.
  */
 QWidget*
 ConfigDialog::getLabelWidgetFromFormRow(QWidget* widget,
     const int row) {
 
-    if (row < mSnowFlakesRowCount) {
-        return mSnowFlakesForm->labelForField(widget);
+    if (row < 0 || row >= SettingsHelper::PROPERTIES.size()) {
+        return nullptr;
     }
 
-    const int MAYBE_ADVANCED_ROW = row - mSnowFlakesRowCount;
-    if (MAYBE_ADVANCED_ROW < mAdvancedFormRowCount) {
-        return mAdvancedForm->labelForField(widget);
+    int formRow = row;
+    for (int tab = 0; tab < mSettingsTabs.size(); tab++) {
+        if (formRow < mSettingsTabs[tab].settingCount) {
+            if (mSettingsTabs[tab].form) {
+                return mSettingsTabs[tab].form->labelForField(widget);
+            }
+            return nullptr;
+        }
+        formRow -= mSettingsTabs[tab].settingCount;
     }
 
     return nullptr;
@@ -210,21 +209,27 @@ ConfigDialog::getLabelWidgetFromFormRow(QWidget* widget,
 /**
  * This helper called from loadConfigDialog(),
  * loadConfigDialogWithDefaults() & acceptConfigDialog()
- * retrieves an Edit Widget from the form that contains the
- * row #, for inspection and modification.
+ * retrieves an Edit Widget from the form containing the
+ * specified settings row, for inspection and modification.
  */
 QWidget*
 ConfigDialog::getFieldRoleWidgetFromFormRow(const int row) {
 
-    if (row < mSnowFlakesRowCount) {
-        return mSnowFlakesForm->
-            itemAt(row, QFormLayout::FieldRole)->widget();
+    if (row < 0 || row >= SettingsHelper::PROPERTIES.size()) {
+        return nullptr;
     }
 
-    const int MAYBE_ADVANCED_ROW = row - mSnowFlakesRowCount;
-    if (MAYBE_ADVANCED_ROW < mAdvancedFormRowCount) {
-        return mAdvancedForm->
-            itemAt(MAYBE_ADVANCED_ROW, QFormLayout::FieldRole)->widget();
+    int formRow = row;
+    for (int tab = 0; tab < mSettingsTabs.size(); tab++) {
+        if (formRow < mSettingsTabs[tab].settingCount) {
+            if (mSettingsTabs[tab].form) {
+                const QLayoutItem* FIELD_ITEM = mSettingsTabs[tab].
+                    form->itemAt(formRow, QFormLayout::FieldRole);
+                return FIELD_ITEM ? FIELD_ITEM->widget() : nullptr;
+            }
+            return nullptr;
+        }
+        formRow -= mSettingsTabs[tab].settingCount;
     }
 
     return nullptr;
@@ -232,21 +237,27 @@ ConfigDialog::getFieldRoleWidgetFromFormRow(const int row) {
 
 /**
  * This helper called from translateConfigDialog() is used to
- * change displayed text of an Edit Widget from the form that
- * contains the row # when user changes preferred app language.
+ * retrieve the Label Role layout item from the form containing
+ * the specified settings row, when user changes preferred app
+ * language.
  */
 QLayoutItem*
 ConfigDialog::getLabelRoleLayoutFromFormRow(const int row) {
 
-    if (row < mSnowFlakesRowCount) {
-        return mSnowFlakesForm->
-            itemAt(row, QFormLayout::LabelRole);
+    if (row < 0 || row >= SettingsHelper::PROPERTIES.size()) {
+        return nullptr;
     }
 
-    const int MAYBE_ADVANCED_ROW = row - mSnowFlakesRowCount;
-    if (MAYBE_ADVANCED_ROW < mAdvancedFormRowCount) {
-        return mAdvancedForm->
-            itemAt(MAYBE_ADVANCED_ROW, QFormLayout::LabelRole);
+    int formRow = row;
+    for (int tab = 0; tab < mSettingsTabs.size(); tab++) {
+        if (formRow < mSettingsTabs[tab].settingCount) {
+            if (mSettingsTabs[tab].form) {
+                return mSettingsTabs[tab].form->
+                    itemAt(formRow, QFormLayout::LabelRole);
+            }
+            return nullptr;
+        }
+        formRow -= mSettingsTabs[tab].settingCount;
     }
 
     return nullptr;
@@ -273,7 +284,7 @@ ConfigDialog::translateConfigDialog() {
             SettingsHelper::PROPERTIES[row];
 
         // Ignore Divider lines.
-        if (THIS_SETTING.valueType == DIVIDER_VALUETYPE) {
+        if (THIS_SETTING.valueType == SettingsHelper::DIVIDER_VALUETYPE) {
             continue;
         }
 
@@ -289,8 +300,9 @@ ConfigDialog::translateConfigDialog() {
     }
 
     // Retranslate tab titles.
-    mTabWidget->setTabText(0, I18N(SettingsHelper::SNOW_FLAKES_TABNAME));
-    mTabWidget->setTabText(1, I18N(SettingsHelper::ADVANCED_TABNAME));
+    for (int tab = 0; tab < mSettingsTabs.size(); tab++) {
+        mTabWidget->setTabText(tab, I18N(mSettingsTabs[tab].tabName));
+    }
 
     // Retranslate & reset controls.
     mResetButton->setText(I18N("Reset"));
@@ -318,16 +330,17 @@ ConfigDialog::loadConfigDialog() {
 
         const QString THIS_TABNAME = THIS_SETTING.tabname;
         const QString THIS_KEY = THIS_SETTING.name;
-        const SettingsPropertyType THIS_VALUETYPE = THIS_SETTING.valueType;
+        const SettingsHelper::SettingsPropertyType THIS_VALUETYPE =
+            THIS_SETTING.valueType;
         const QString THIS_DEFAULT_VALUE = THIS_SETTING.initialValue;
 
         // Ignore Divider lines.
-        if (THIS_VALUETYPE == DIVIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::SettingsHelper::DIVIDER_VALUETYPE) {
             continue;
         }
 
         // Get QCheckBox for Booleans.
-        if (THIS_VALUETYPE == BOOL_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::BOOL_VALUETYPE) {
             QCheckBox* checkboxWidget = qobject_cast<QCheckBox*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (checkboxWidget) {
@@ -340,7 +353,7 @@ ConfigDialog::loadConfigDialog() {
         }
 
         // Get QSlider for Sliders.
-        if (THIS_VALUETYPE == SLIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::SLIDER_VALUETYPE) {
             QSlider* sliderEditWidget = qobject_cast<QSlider*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (sliderEditWidget) {
@@ -356,7 +369,7 @@ ConfigDialog::loadConfigDialog() {
         }
 
         // Get QColorButton for Colors.
-        if (THIS_VALUETYPE == COLOR_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::COLOR_VALUETYPE) {
             ColorButton* colorButtonWidget = qobject_cast<ColorButton*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (colorButtonWidget) {
@@ -368,7 +381,7 @@ ConfigDialog::loadConfigDialog() {
         }
 
         // Get QComboBox for Language.
-        if (THIS_VALUETYPE == COMBOBOX_VALUETYPE &&
+        if (THIS_VALUETYPE == SettingsHelper::COMBOBOX_VALUETYPE &&
             THIS_KEY == SettingsHelper::APP_LANGUAGE) {
             QComboBox* langComboWidget = qobject_cast<QComboBox*>
                 (getFieldRoleWidgetFromFormRow(row));
@@ -398,16 +411,17 @@ ConfigDialog::loadConfigDialogWithDefaults() {
             SettingsHelper::PROPERTIES[row];
 
         const QString THIS_KEY = THIS_SETTING.name;
-        const SettingsPropertyType THIS_VALUETYPE = THIS_SETTING.valueType;
+        const SettingsHelper::SettingsPropertyType THIS_VALUETYPE =
+            THIS_SETTING.valueType;
         const QString THIS_DEFAULT_VALUE = THIS_SETTING.initialValue;
 
         // Ignore Divider lines.
-        if (THIS_VALUETYPE == DIVIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::SettingsHelper::DIVIDER_VALUETYPE) {
             continue;
         }
 
         // Get QCheckBox for Booleans.
-        if (THIS_VALUETYPE == BOOL_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::BOOL_VALUETYPE) {
             QCheckBox* checkboxWidget = qobject_cast<QCheckBox*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (checkboxWidget) {
@@ -419,7 +433,7 @@ ConfigDialog::loadConfigDialogWithDefaults() {
         }
 
         // Get QSliders.
-        if (THIS_VALUETYPE == SLIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::SLIDER_VALUETYPE) {
             QSlider* sliderEditWidget = qobject_cast<QSlider*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (sliderEditWidget) {
@@ -430,7 +444,7 @@ ConfigDialog::loadConfigDialogWithDefaults() {
         }
 
         // Get QColorButton for Colors.
-        if (THIS_VALUETYPE == COLOR_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::COLOR_VALUETYPE) {
             ColorButton* colorButtonWidget = qobject_cast<ColorButton*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (colorButtonWidget) {
@@ -441,7 +455,7 @@ ConfigDialog::loadConfigDialogWithDefaults() {
         }
 
         // Get QComboBox for Language.
-        if (THIS_VALUETYPE == COMBOBOX_VALUETYPE &&
+        if (THIS_VALUETYPE == SettingsHelper::COMBOBOX_VALUETYPE &&
             THIS_KEY == SettingsHelper::APP_LANGUAGE) {
             QComboBox* langComboWidget = qobject_cast<QComboBox*>
                 (getFieldRoleWidgetFromFormRow(row));
@@ -470,9 +484,9 @@ ConfigDialog::updateConfigDialog() {
 
         // Reset desktop preference slider for 2 reasons.
         if (THIS_SETTING.name == SettingsHelper::PREFERRED_DESKTOP) {
-            QSlider* sliderEditWidget = nullptr;
-            sliderEditWidget = qobject_cast<QSlider*>(mAdvancedForm->
-                itemAt(row, QFormLayout::FieldRole)->widget());
+            QSlider* sliderEditWidget = qobject_cast<QSlider*>(
+                getFieldRoleWidgetFromFormRow(row));
+
             if (sliderEditWidget) {
                 // Reset preferred desktop slider range maximum
                 // as OS can change max desktops while dialog open.
@@ -512,11 +526,12 @@ ConfigDialog::createConfigDialog() {
 
         const QString THIS_KEY = THIS_SETTING.name;
         const QString THIS_HINT = THIS_SETTING.hint;
-        const SettingsPropertyType THIS_VALUETYPE = THIS_SETTING.valueType;
+        const SettingsHelper::SettingsPropertyType THIS_VALUETYPE =
+            THIS_SETTING.valueType;
         const QString I18N_DISPLAY_KEY = I18N(THIS_KEY);
 
         // Get QLineEdit for Divider lines.
-        if (THIS_VALUETYPE == DIVIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::SettingsHelper::DIVIDER_VALUETYPE) {
             QLabel* dividerWidget = new QLabel(this);
             dividerWidget->setObjectName(THIS_KEY);
             const int SLIDER_HEIGHT_VALUE = mSettingsHelper->
@@ -527,7 +542,7 @@ ConfigDialog::createConfigDialog() {
         }
 
         // Get QCheckBox for Booleans.
-        if (THIS_VALUETYPE == BOOL_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::BOOL_VALUETYPE) {
             QCheckBox* checkboxWidget = new QCheckBox(this);
             checkboxWidget->setObjectName(THIS_KEY);
             addFormRow(row, I18N_DISPLAY_KEY, checkboxWidget);
@@ -546,7 +561,7 @@ ConfigDialog::createConfigDialog() {
         }
 
         // Get QColorButton for Colors.
-        if (THIS_VALUETYPE == COLOR_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::COLOR_VALUETYPE) {
             ColorButton* colorButtonWidget = new ColorButton(
                 THIS_KEY, this);
             colorButtonWidget->setObjectName(THIS_KEY);
@@ -566,7 +581,7 @@ ConfigDialog::createConfigDialog() {
         }
 
         // Get QSlider for preferredDesktop.
-        if (THIS_VALUETYPE == SLIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::SLIDER_VALUETYPE) {
             QSlider* sliderEditWidget = new QSlider(Qt::Horizontal, this);
             sliderEditWidget->setObjectName(THIS_KEY);
             sliderEditWidget->setFixedWidth(160);
@@ -739,7 +754,7 @@ ConfigDialog::createConfigDialog() {
         }
 
         // Get QComboBox for Language.
-        if (THIS_VALUETYPE == COMBOBOX_VALUETYPE &&
+        if (THIS_VALUETYPE == SettingsHelper::COMBOBOX_VALUETYPE &&
             THIS_KEY == SettingsHelper::APP_LANGUAGE) {
             QComboBox* langComboWidget = new QComboBox(this);
             langComboWidget->setItemDelegate(new ComboboxDelegate(
@@ -787,15 +802,16 @@ ConfigDialog::acceptConfigDialog() {
             SettingsHelper::PROPERTIES[row];
 
         const QString THIS_KEY = THIS_SETTING.name;
-        const SettingsPropertyType THIS_VALUETYPE = THIS_SETTING.valueType;
+        const SettingsHelper::SettingsPropertyType THIS_VALUETYPE =
+            THIS_SETTING.valueType;
 
         // Ignore Divider lines.
-        if (THIS_VALUETYPE == DIVIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::SettingsHelper::DIVIDER_VALUETYPE) {
             continue;
         }
 
         // Get QCheckBox for Booleans.
-        if (THIS_VALUETYPE == BOOL_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::BOOL_VALUETYPE) {
             QCheckBox* checkboxWidget = qobject_cast<QCheckBox*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (checkboxWidget) {
@@ -807,7 +823,7 @@ ConfigDialog::acceptConfigDialog() {
         }
 
         // Get QColorButton for Colors.
-        if (THIS_VALUETYPE == COLOR_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::COLOR_VALUETYPE) {
             ColorButton* colorButtonWidget = qobject_cast<ColorButton*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (colorButtonWidget) {
@@ -820,7 +836,7 @@ ConfigDialog::acceptConfigDialog() {
         }
 
         // Get QSlider for preferredDesktop.
-        if (THIS_VALUETYPE == SLIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::SLIDER_VALUETYPE) {
             QSlider* sliderEditWidget = qobject_cast<QSlider*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (sliderEditWidget) {
@@ -831,7 +847,7 @@ ConfigDialog::acceptConfigDialog() {
         }
 
         // Get QComboBox for Language.
-        if (THIS_VALUETYPE == COMBOBOX_VALUETYPE &&
+        if (THIS_VALUETYPE == SettingsHelper::COMBOBOX_VALUETYPE &&
             THIS_KEY == SettingsHelper::APP_LANGUAGE) {
             QComboBox* langComboWidget = qobject_cast<QComboBox*>
                 (getFieldRoleWidgetFromFormRow(row));

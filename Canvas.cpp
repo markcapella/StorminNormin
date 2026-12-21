@@ -427,6 +427,92 @@ Canvas::initCanvas() {
 }
 
 /**
+ * Init Canvas & its storm items array.
+ */
+void
+Canvas::initStormItems() {
+    mWindBlowing = false;
+
+    mWindDirection = rand() % 2 ? 1 : -1;
+    const int WIND_LENGTH = mSettingsHelper->getIntSetting(
+        SettingsHelper::WIND_LENGTH);
+    mWindDuration = WIND_LENGTH;
+
+    const int WIND_STRENGTH = mSettingsHelper->getIntSetting(
+        SettingsHelper::WIND_STRENGTH);
+    mWhirlVelocity = WIND_STRENGTH * WHIRL_VELOCITY_FACTOR;
+    mWindVelocity = mWhirlVelocity * 0.6f * mWindDirection;
+
+    mUpdateWindVelocityTimer = 0.0;
+    mUpdateWindDirAndDurTimer = 0.0;
+
+    mPrevWindTime = 0.0;
+    mPrevWindTimeInited = false;
+    mRollingWindXVelocity = 0.0f;
+
+    mFlakeX.resize(mStormItemCount);
+    mFlakeY.resize(mStormItemCount);
+    mSpeedX.resize(mStormItemCount);
+    mSpeedY.resize(mStormItemCount);
+    mInitialSpeedY.resize(mStormItemCount);
+
+    mFlakeColor.resize(mStormItemCount);
+    mFlakeRotation.resize(mStormItemCount);
+    mSpinSpeed.resize(mStormItemCount);
+    mFlakeVariation.resize(mStormItemCount);
+
+    mFlakeMass.resize(mStormItemCount);
+    mWindSensitivity.resize(mStormItemCount);
+
+    for (int i = 0; i < mStormItemCount; i++) {
+        updateStormItem(i, true);
+    }
+}
+
+/**
+ * Update each storm items position, etc during the storm.
+ */
+void
+Canvas::updateStormItem(int particle, bool randomY) {
+    mFlakeX[particle] = -1.0f + static_cast<float>(rand()) /
+        (static_cast<float>(RAND_MAX / 2.0f));
+    if (randomY) {
+        mFlakeY[particle] = -1.0f + static_cast<float>(rand()) /
+            (static_cast<float>(RAND_MAX / 2.0f));
+    } else {
+        mFlakeY[particle] = -1.0f - mFlakeRadiusY;
+    }
+
+    mFlakeColor[particle] = mFlakeColors[rand() % 4];
+    mFlakeVariation[particle] = static_cast<float>(rand()) /
+        (static_cast<float>(RAND_MAX / 10.0f));
+    mSpinSpeed[particle] = -0.01f + static_cast<float>(rand()) /
+        (static_cast<float>(RAND_MAX / 0.02f));
+    mFlakeRotation[particle] = static_cast<float>(rand()) /
+        (static_cast<float>(RAND_MAX / 6.28318f));
+
+    const float minMass = 0.4f;
+    const float maxMass = 2.8f;
+    mFlakeMass[particle] = minMass + static_cast<float>(rand()) /
+        (static_cast<float>(RAND_MAX / (maxMass - minMass)));
+
+    const float minSensitivity =  0.3f;
+    const float maxSensitivity = 2.0f;
+    mWindSensitivity[particle] = minSensitivity + static_cast<float>(
+        rand()) / (static_cast<float>(RAND_MAX /
+            (maxSensitivity - minSensitivity)));
+
+    const float minBaseSpeed = 0.008f;
+    const float maxBaseSpeed = 0.012f;
+    const float baseSpeed = minBaseSpeed + static_cast<float>(rand()) /
+        (static_cast<float>(RAND_MAX / (maxBaseSpeed - minBaseSpeed)));
+
+    mSpeedX[particle] = 0.0f;
+    mSpeedY[particle] = baseSpeed;
+    mInitialSpeedY[particle] = baseSpeed;
+}
+
+/**
  * Uninit method for Vulkan graphics tools.
  */
 void
@@ -517,7 +603,24 @@ Canvas::uninitCanvas() {
 }
 
 /**
-* Draw the canvas and all storm items.
+ * Uninit Storm Items.
+ */
+void
+Canvas::uninitStormItems() {
+    mFlakeX.clear();
+    mFlakeY.clear();
+    mSpeedX.clear();
+    mSpeedY.clear();
+    mFlakeColor.clear();
+    mFlakeRotation.clear();
+    mSpinSpeed.clear();
+    mFlakeVariation.clear();
+    mFlakeMass.clear();
+    mWindSensitivity.clear();
+}
+
+/**
+ * Draw the canvas and all storm items.
  */
 bool
 Canvas::drawCanvas() {
@@ -532,109 +635,9 @@ Canvas::drawCanvas() {
         }
     }
 
-    // Track app total frame time.
-    // Assuming ~60 FPS (FRAME_TIME ≈ 0.0166s).
-    mTotalAppTime += FRAME_TIME;
-
-    // Update wind gust direction & duration.
-    mUpdateWindDirAndDurTimer += FRAME_TIME;
-    if (mUpdateWindDirAndDurTimer >= 0.1) {
-        updateWindGustDirAndDur(mTotalAppTime);
-        mUpdateWindDirAndDurTimer -= 0.1;
-    }
-
-    // Update wind gust strength.
-    mUpdateWindVelocityTimer += FRAME_TIME;
-    if (mUpdateWindVelocityTimer >= 1.0) {
-        updateWindGustVelocity();
-        mUpdateWindVelocityTimer -= 1.0;
-    }
-
-    // Physics Constants.
-    const float GRAVITY = 1.2f;
-    const float DRAG_MULTIPLIER = 4.0f;
-
-    // Set target wind, smooth global wind transition to it.
-    const float TGT_X_VEL = mWindVelocity * 0.000015f;
-    mRollingWindXVelocity += (TGT_X_VEL -
-        mRollingWindXVelocity) * 0.015f;
-
-    // Particle Update Loop.
-    for (int i = 0; i < mStormItemCount; i++) {
-        // Per-Flake Wind Variation. Mutate the global wind
-        // slightly for this specific flake using its unique
-        // mFlakeVariation so no two flakes experience the exact
-        // same wind strength. Varies between 0.7x and 1.3x.
-        float flakeWindMod = 0.7f + (mFlakeVariation[i] * 0.6f);
-        float airVelX = (mRollingWindXVelocity *
-            flakeWindMod) * 60.0f;
-
-        float currentVelX = mSpeedX[i] * 60.0f;
-        float currentVelY = mSpeedY[i] * 60.0f;
-
-        // Relative velocity.
-        float relVelX = airVelX - currentVelX;
-        float relVelY = 0.0f - currentVelY;
-
-        // Aerodynamic drag scaled by each wind sens & mass.
-        float dragCoeff = mWindSensitivity[i] * DRAG_MULTIPLIER;
-        float dragForceX = dragCoeff * relVelX;
-        float dragForceY = dragCoeff * relVelY;
-
-        // Gravity.
-        float gravForceY = mFlakeMass[i] * GRAVITY;
-
-        // Acceleration = Force / Mass.
-        float accelX = dragForceX / mFlakeMass[i];
-        float accelY = (gravForceY + dragForceY) / mFlakeMass[i];
-
-        // Integrate velocity.
-        const float FRAME_TIME_FLOAT =
-            static_cast<float>(FRAME_TIME);
-        currentVelX += accelX * FRAME_TIME_FLOAT;
-        currentVelY += accelY * FRAME_TIME_FLOAT;
-
-        // Damping when air is calm.
-        if (abs(airVelX) < 0.1f) {
-            currentVelX *= 0.92f;
-        }
-
-        // Independent Micro-Turbulence. Give each flake
-        // its own jitter tied to its rotation.
-        const float NOISE_X = (static_cast<float>(rand()) /
-            RAND_MAX - 0.5f) * 0.4f;
-        const float NOISE_Y = (static_cast<float>(rand()) /
-            RAND_MAX - 0.5f) * 0.4f;
-
-        currentVelX += NOISE_X * (2.0f / mFlakeMass[i]) *
-            FRAME_TIME_FLOAT;
-        currentVelY += (mInitialSpeedY[i] * 60.0f +
-            NOISE_Y) * 0.2f * FRAME_TIME_FLOAT;
-
-        // Convert back to per-frame step increments.
-        mSpeedX[i] = currentVelX * FRAME_TIME_FLOAT;
-        mSpeedY[i] = currentVelY * FRAME_TIME_FLOAT;
-
-        // Apply Positions & Rotation.
-        mFlakeX[i] += mSpeedX[i];
-        mFlakeY[i] += mSpeedY[i];
-
-        // Rotation driven by horizontal acceleration
-        // & speed differential.
-        mFlakeRotation[i] += mSpinSpeed[i] + (mSpeedX[i] *
-            3.0f * mFlakeVariation[i]);
-
-        // Respawn & Edge Wrapping.
-        if (mFlakeY[i] - mFlakeRadiusY >= 1.0f) {
-            updateStormItem(i, false);
-        }
-
-        // Horizontal Screen Wrap.
-        if (mFlakeX[i] + mFlakeRadiusX <= -1.0f) {
-            mFlakeX[i] = 1.0f + mFlakeRadiusX;
-        } else if (mFlakeX[i] - mFlakeRadiusX >= 1.0f) {
-            mFlakeX[i] = -1.0f - mFlakeRadiusX;
-        }
+    // Update storm physics while enabled.
+    if (mStormEnabled) {
+        updateStormPhysics();
     }
 
     // Render frame, after wait for timeout value of 5 seconds.
@@ -710,7 +713,7 @@ Canvas::drawCanvas() {
         VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
         0, 0, nullptr, 0, nullptr, 1, &barrier);
 
-    // Define Rednering attachment info & color attachment,
+    // Define rendering attachment info & color attachment,
     // set background.
     VkRenderingAttachmentInfo colorAttachment{};
     colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
@@ -720,18 +723,21 @@ Canvas::drawCanvas() {
     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
     colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
 
-    const XRenderColor BACKGROUND_COLOR = mSettingsHelper->
-        getColorSetting(SettingsHelper::BACKGROUND_COLOR);
-    const int BACKGROUND_OPACITY = mSettingsHelper->
-        getIntSetting(SettingsHelper::BACKGROUND_OPACITY);
-    const XRenderColor BLENDED_BACKGROUND = newRenderColor(
-        BACKGROUND_COLOR.red, BACKGROUND_COLOR.green,
-        BACKGROUND_COLOR.blue, BACKGROUND_OPACITY);
+    XRenderColor blendedBackgroundColor{};
+    if (mDesktopVisible) {
+        const XRenderColor BACKGROUND_COLOR = mSettingsHelper->
+            getColorSetting(SettingsHelper::BACKGROUND_COLOR);
+        const int BACKGROUND_OPACITY = mSettingsHelper->
+            getIntSetting(SettingsHelper::BACKGROUND_OPACITY);
+        blendedBackgroundColor = newRenderColor(
+            BACKGROUND_COLOR.red, BACKGROUND_COLOR.green,
+            BACKGROUND_COLOR.blue, BACKGROUND_OPACITY);
+    }
     colorAttachment.clearValue.color = {
-        static_cast<float>(BLENDED_BACKGROUND.red) / 65535.0f,
-        static_cast<float>(BLENDED_BACKGROUND.green) / 65535.0f,
-        static_cast<float>(BLENDED_BACKGROUND.blue) / 65535.0f,
-        static_cast<float>(BLENDED_BACKGROUND.alpha) / 65535.0f
+        static_cast<float>(blendedBackgroundColor.red) / 65535.0f,
+        static_cast<float>(blendedBackgroundColor.green) / 65535.0f,
+        static_cast<float>(blendedBackgroundColor.blue) / 65535.0f,
+        static_cast<float>(blendedBackgroundColor.alpha) / 65535.0f
     };
 
     VkRenderingInfo renderingInfo{};
@@ -745,21 +751,24 @@ Canvas::drawCanvas() {
     vkCmdBindPipeline(mCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
         mGraphicsPipeline);
 
-    for (int i = 0; i < mStormItemCount; i++) {
-        PushConstants constants{
-            mFlakeX[i], mFlakeY[i],
-            mFlakeRadiusX, mFlakeRadiusY,
-            static_cast<float>(mFlakeColor[i].red) / 65535.0f,
-            static_cast<float>(mFlakeColor[i].green) / 65535.0f,
-            static_cast<float>(mFlakeColor[i].blue) / 65535.0f,
-            static_cast<float>(mFlakeColor[i].alpha) / 65535.0f,
-            mFlakeRotation[i],
-            mFlakeVariation[i]
-        };
-        vkCmdPushConstants(mCommandBuffer, mPipelineLayout,
-            VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(PushConstants),
-            &constants);
-        vkCmdDraw(mCommandBuffer, 4, 1, 0, 0);
+    // Draw storm items only when enabled and on the preferred desktop.
+    if (mStormEnabled && mDesktopVisible) {
+        for (int i = 0; i < mStormItemCount; i++) {
+            PushConstants constants{
+                mFlakeX[i], mFlakeY[i],
+                mFlakeRadiusX, mFlakeRadiusY,
+                static_cast<float>(mFlakeColor[i].red) / 65535.0f,
+                static_cast<float>(mFlakeColor[i].green) / 65535.0f,
+                static_cast<float>(mFlakeColor[i].blue) / 65535.0f,
+                static_cast<float>(mFlakeColor[i].alpha) / 65535.0f,
+                mFlakeRotation[i],
+                mFlakeVariation[i]
+            };
+            vkCmdPushConstants(mCommandBuffer, mPipelineLayout,
+                VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(PushConstants),
+                &constants);
+            vkCmdDraw(mCommandBuffer, 4, 1, 0, 0);
+        }
     }
 
     vkCmdEndRendering(mCommandBuffer);
@@ -808,109 +817,124 @@ Canvas::drawCanvas() {
 }
 
 /**
- * Init Canvas & its storm items array.
+ * Updates storm physics.
  */
 void
-Canvas::initStormItems() {
-    mWindBlowing = false;
+Canvas::updateStormPhysics() {
+    // Track app total frame time.
+    // Assuming ~60 FPS (FRAME_TIME ≈ 0.0166s).
+    mTotalAppTime += FRAME_TIME;
 
-    mWindDirection = rand() % 2 ? 1 : -1;
-    const int WIND_LENGTH = mSettingsHelper->getIntSetting(
-        SettingsHelper::WIND_LENGTH);
-    mWindDuration = WIND_LENGTH;
+    // Update wind gust direction & duration.
+    mUpdateWindDirAndDurTimer += FRAME_TIME;
+    if (mUpdateWindDirAndDurTimer >= 0.1) {
+        updateWindGustDirAndDur(mTotalAppTime);
+        mUpdateWindDirAndDurTimer -= 0.1;
+    }
 
-    // mWhirlStartTime = mWhirlTimeSlider;
-    // mWindDuration = mWhirlStartTime;
-    // mWindVelocity = 100.0f;
-    const int WIND_STRENGTH = mSettingsHelper->getIntSetting(
-        SettingsHelper::WIND_STRENGTH);
-    mWhirlVelocity = WIND_STRENGTH * WHIRL_VELOCITY_FACTOR;
-    mWindVelocity = mWhirlVelocity * 0.6f * mWindDirection;
+    // Update wind gust strength.
+    mUpdateWindVelocityTimer += FRAME_TIME;
+    if (mUpdateWindVelocityTimer >= 1.0) {
+        updateWindGustVelocity();
+        mUpdateWindVelocityTimer -= 1.0;
+    }
 
-    mUpdateWindVelocityTimer = 0.0;
-    mUpdateWindDirAndDurTimer = 0.0;
+    // Physics Constants.
+    const float GRAVITY = 1.2f;
+    const float DRAG_MULTIPLIER = 4.0f;
 
-    mPrevWindTime = 0.0;
-    mPrevWindTimeInited = false;
-    mRollingWindXVelocity = 0.0f;
+    // Set target wind, smooth global wind transition to it.
+    const float TGT_X_VEL = mWindVelocity * 0.000015f;
+    mRollingWindXVelocity += (TGT_X_VEL -
+        mRollingWindXVelocity) * 0.015f;
 
-    mFlakeX.resize(mStormItemCount);
-    mFlakeY.resize(mStormItemCount);
-    mSpeedX.resize(mStormItemCount);
-    mSpeedY.resize(mStormItemCount);
-    mInitialSpeedY.resize(mStormItemCount);
-
-    mFlakeColor.resize(mStormItemCount);
-    mFlakeRotation.resize(mStormItemCount);
-    mSpinSpeed.resize(mStormItemCount);
-    mFlakeVariation.resize(mStormItemCount);
-
-    mFlakeMass.resize(mStormItemCount);
-    mWindSensitivity.resize(mStormItemCount);
-
+    // Particle Update Loop.
     for (int i = 0; i < mStormItemCount; i++) {
-        updateStormItem(i, true);
+        updateStormItemPhysics(i);
     }
 }
 
 /**
- * Uninit Canvas.
+ * Updates an individual storm item's physics.
  */
 void
-Canvas::uninitStormItems() {
-    mFlakeX.clear();
-    mFlakeY.clear();
-    mSpeedX.clear();
-    mSpeedY.clear();
-    mFlakeColor.clear();
-    mFlakeRotation.clear();
-    mSpinSpeed.clear();
-    mFlakeVariation.clear();
-    mFlakeMass.clear();
-    mWindSensitivity.clear();
-}
+Canvas::updateStormItemPhysics(int index) {
+    // Per-Flake Wind Variation. Mutate the global wind
+    // slightly for this specific flake using its unique
+    // mFlakeVariation so no two flakes experience the exact
+    // same wind strength. Varies between 0.7x and 1.3x.
+    float flakeWindMod = 0.7f + (mFlakeVariation[index] * 0.6f);
+    float airVelX = (mRollingWindXVelocity *
+        flakeWindMod) * 60.0f;
 
-/**
- * Update each storm items position, etc during the storm.
- */
-void
-Canvas::updateStormItem(int particle, bool randomY) {
-    mFlakeX[particle] = -1.0f + static_cast<float>(rand()) /
-        (static_cast<float>(RAND_MAX / 2.0f));
-    if (randomY) {
-        mFlakeY[particle] = -1.0f + static_cast<float>(rand()) /
-            (static_cast<float>(RAND_MAX / 2.0f));
-    } else {
-        mFlakeY[particle] = -1.0f - mFlakeRadiusY;
+    float currentVelX = mSpeedX[index] * 60.0f;
+    float currentVelY = mSpeedY[index] * 60.0f;
+
+    // Relative velocity.
+    float relVelX = airVelX - currentVelX;
+    float relVelY = 0.0f - currentVelY;
+
+    // Aerodynamic drag scaled by each wind sens & mass.
+    const float DRAG_MULTIPLIER = 4.0f;
+    float dragCoeff = mWindSensitivity[index] * DRAG_MULTIPLIER;
+    float dragForceX = dragCoeff * relVelX;
+    float dragForceY = dragCoeff * relVelY;
+
+    // Gravity.
+    const float GRAVITY = 1.2f;
+    float gravForceY = mFlakeMass[index] * GRAVITY;
+
+    // Acceleration = Force / Mass.
+    float accelX = dragForceX / mFlakeMass[index];
+    float accelY = (gravForceY + dragForceY) / mFlakeMass[index];
+
+    // Integrate velocity.
+    const float FRAME_TIME_FLOAT =
+        static_cast<float>(FRAME_TIME);
+    currentVelX += accelX * FRAME_TIME_FLOAT;
+    currentVelY += accelY * FRAME_TIME_FLOAT;
+
+    // Damping when air is calm.
+    if (abs(airVelX) < 0.1f) {
+        currentVelX *= 0.92f;
     }
 
-    mFlakeColor[particle] = mFlakeColors[rand() % 4];
-    mFlakeVariation[particle] = static_cast<float>(rand()) /
-        (static_cast<float>(RAND_MAX / 10.0f));
-    mSpinSpeed[particle] = -0.01f + static_cast<float>(rand()) /
-        (static_cast<float>(RAND_MAX / 0.02f));
-    mFlakeRotation[particle] = static_cast<float>(rand()) /
-        (static_cast<float>(RAND_MAX / 6.28318f));
+    // Independent Micro-Turbulence. Give each flake
+    // its own jitter tied to its rotation.
+    const float NOISE_X = (static_cast<float>(rand()) /
+        RAND_MAX - 0.5f) * 0.4f;
+    const float NOISE_Y = (static_cast<float>(rand()) /
+        RAND_MAX - 0.5f) * 0.4f;
 
-    const float minMass = 0.4f;
-    const float maxMass = 2.8f;
-    mFlakeMass[particle] = minMass + static_cast<float>(rand()) /
-        (static_cast<float>(RAND_MAX / (maxMass - minMass)));
+    currentVelX += NOISE_X * (2.0f / mFlakeMass[index]) *
+        FRAME_TIME_FLOAT;
+    currentVelY += (mInitialSpeedY[index] * 60.0f +
+        NOISE_Y) * 0.2f * FRAME_TIME_FLOAT;
 
-    const float minSensitivity =  0.3f;
-    const float maxSensitivity = 2.0f;
-    mWindSensitivity[particle] = minSensitivity + static_cast<float>(
-        rand()) / (static_cast<float>(RAND_MAX /
-            (maxSensitivity - minSensitivity)));
+    // Convert back to per-frame step increments.
+    mSpeedX[index] = currentVelX * FRAME_TIME_FLOAT;
+    mSpeedY[index] = currentVelY * FRAME_TIME_FLOAT;
 
-    const float minBaseSpeed = 0.008f;
-    const float maxBaseSpeed = 0.012f;
-    const float baseSpeed = minBaseSpeed + static_cast<float>(rand()) /
-        (static_cast<float>(RAND_MAX / (maxBaseSpeed - minBaseSpeed)));
+    // Apply Positions & Rotation.
+    mFlakeX[index] += mSpeedX[index];
+    mFlakeY[index] += mSpeedY[index];
 
-    mSpeedX[particle] = 0.0f;
-    mSpeedY[particle] = baseSpeed;
-    mInitialSpeedY[particle] = baseSpeed;
+    // Rotation driven by horizontal acceleration
+    // & speed differential.
+    mFlakeRotation[index] += mSpinSpeed[index] +
+        (mSpeedX[index] * 3.0f * mFlakeVariation[index]);
+
+    // Respawn & Edge Wrapping.
+    if (mFlakeY[index] - mFlakeRadiusY >= 1.0f) {
+        updateStormItem(index, false);
+    }
+
+    // Horizontal Screen Wrap.
+    if (mFlakeX[index] + mFlakeRadiusX <= -1.0f) {
+        mFlakeX[index] = 1.0f + mFlakeRadiusX;
+    } else if (mFlakeX[index] - mFlakeRadiusX >= 1.0f) {
+        mFlakeX[index] = -1.0f - mFlakeRadiusX;
+    }
 }
 
 /**
@@ -923,60 +947,86 @@ Canvas::updateWindGustDirAndDur(double currentTimeSeconds) {
     if (!mPrevWindTimeInited) {
         mPrevWindTimeInited = true;
         mPrevWindTime = currentTimeSeconds;
-    }
-
-    // Maintain wind for it's duration.
-    const double ELAPSED_TIME = currentTimeSeconds - mPrevWindTime;
-    mPrevWindTime = currentTimeSeconds;
-    const double THRESHOLD_TIME = mWindDuration +
-        mWindDuration * (static_cast<double>(rand()) / RAND_MAX);
-    if (ELAPSED_TIME < THRESHOLD_TIME) {
+        if (mAboutDialog) {
+            mAboutDialog->setWindStatus("Initialized.");
+        }
         return;
     }
 
-    // After that, there's a 2/3 chance to start a new gust.
+    // Maintain wind for its duration.
+    const double ELAPSED_TIME = currentTimeSeconds -
+        mPrevWindTime;
+    if (ELAPSED_TIME < mWindDuration) {
+        return;
+    }
+
+    // After that, there's a 35% chance to start a new gust.
     if ((static_cast<double>(rand()) / RAND_MAX) > 0.65) {
         mWindBlowing = true;
         mWindDirection = rand() % 2 ? 1 : -1;
         const int WIND_BURST_LENGTH = mSettingsHelper->getIntSetting(
             SettingsHelper::WIND_BURST_LENGTH);
         mWindDuration = WIND_BURST_LENGTH;
-        return;
+    } else {
+        // Else, ambient wind continues to decay.
+        mWindBlowing = false;
+        const int WIND_LENGTH = mSettingsHelper->getIntSetting(
+            SettingsHelper::WIND_LENGTH);
+        mWindDuration = WIND_LENGTH;
     }
 
-    // Else, we simply return to calm.
-    mWindBlowing = false;
-    const int WIND_LENGTH = mSettingsHelper->getIntSetting(
-        SettingsHelper::WIND_LENGTH);
-    mWindDuration = WIND_LENGTH;
+    // Randomize duration between 1x and 2x duration, &
+    // Start timing the new wind state.
+    mWindDuration += mWindDuration * (static_cast<double>
+        (rand()) / RAND_MAX);
+    mPrevWindTime = currentTimeSeconds;
 }
 
 /**
- * Routinely starts a new wind gust strength.
+ * Routinely updates wind gust velocity.
  */
 void
 Canvas::updateWindGustVelocity() {
+    // Grab speed before gust update.
+    const float START_WIND_SPEED = std::abs(mWindVelocity);
+
     // Sustained directional gust.
     if (mWindBlowing) {
         mWindVelocity = mWhirlVelocity * 0.6f * mWindDirection;
-        return;
+    } else {
+        const float RESULT = (static_cast<float>
+            (rand()) / RAND_MAX) * mWhirlVelocity;
+        mWindVelocity += RESULT - (mWhirlVelocity / 2.0f);
+        // Dampen strongly, Pull wind toward 0 so it dies down.
+        mWindVelocity *= 0.75f;
+        // Kill it when close to 0, allowing dead calms.
+        if (mWindVelocity > -5.0f && mWindVelocity < 5.0f) {
+            mWindVelocity = 0.0f;
+        }
     }
 
-    const float RESULT = (static_cast<float>
-        (rand()) / RAND_MAX) * mWhirlVelocity;
-    mWindVelocity += RESULT - (mWhirlVelocity / 2.0f);
-
-    // **Stronger dampening**: Actively pull ambient
-    // wind toward 0 so it dies down completely.
-    mWindVelocity *= 0.75f;
-
-    // If it gets very close to zero, kill it
-    // completely to allow dead calms.
-    if (mWindVelocity > -5.0f && mWindVelocity < 5.0f) {
-        mWindVelocity = 0.0f;
-    }
+    // Clamp wind velocity for both gust and ambient wind.
     mWindVelocity = clampToRange(-MAX_WIND_VELOCITY,
         mWindVelocity, MAX_WIND_VELOCITY);
+
+    // Update AboutConfig wind velocity & status.
+    if (mAboutDialog) {
+        mAboutDialog->setWindVelocity(mWindVelocity);
+        if (mWindBlowing) {
+            mAboutDialog->setWindStatus("Blowing more");
+            return;
+        }
+        const float END_WIND_SPEED = std::abs(mWindVelocity);
+        if (END_WIND_SPEED == 0.0f) {
+            mAboutDialog->setWindStatus("Calm.");
+            return;
+        }
+        if (END_WIND_SPEED < START_WIND_SPEED) {
+            mAboutDialog->setWindStatus("Calming.");
+            return;
+        }
+        mAboutDialog->setWindStatus("Blowing.");
+    }
 }
 
 /**

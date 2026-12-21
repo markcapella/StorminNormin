@@ -18,14 +18,39 @@ class AboutDialog : public QDialog {
 
         // Tiling Window managers.
         static inline const QStringList TILING_WM_NAMES = {
-            "awesome", "i3", "dwm", "awesome", "bspwm", "xmonad",
-            "herbstluftwm"
+            "awesome", "i3", "dwm", "bspwm", "xmonad", "herbstluftwm"
         };
 
         /**
          * Constructor.
          */
         explicit AboutDialog(QWidget* parent = nullptr);
+
+        /**
+         * Setters for wind status & velocity.
+         */
+        void setWindStatus(const QString status) {
+            const QString STATUS_LABEL = "Wind status : " + status;
+            if (mWindStatusLabel->text() != STATUS_LABEL) {
+                mWindStatusLabel->setText(STATUS_LABEL);
+            }
+        }
+
+        void setWindVelocity(const float velocity) {
+            QString windVelocity = QString::number(std::abs(velocity),
+                'f', 1);
+            if (velocity > 0.0f) {
+                windVelocity.prepend("→");
+            } else if (velocity < 0.0f) {
+                windVelocity.prepend("←");
+            } else windVelocity.prepend(" ");
+
+            const QString VELOCITY_LABEL = "Wind dir & vel : " +
+                windVelocity;
+            if (mWindVelocityLabel->text() != VELOCITY_LABEL) {
+                mWindVelocityLabel->setText(VELOCITY_LABEL);
+            }
+        }
 
     protected:
         /**
@@ -42,4 +67,6 @@ class AboutDialog : public QDialog {
          * Members.
          */
 
+        QLabel* mWindStatusLabel = nullptr;
+        QLabel* mWindVelocityLabel = nullptr;
 };

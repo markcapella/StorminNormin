@@ -202,6 +202,26 @@ AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
     mainLayout->addWidget(appSummaryLine);
 
     // Add blank line before Buttons Box.
+    mainLayout->addSpacing(17);
+
+    // Add wind status debug line.
+    mWindStatusLabel = new QLabel(this);
+    mWindStatusLabel->setAlignment(Qt::AlignCenter);
+    mWindStatusLabel->setWordWrap(true);
+    QFont windStatusFont = mWindStatusLabel->font();
+    windStatusFont.setPointSize(FONT_BASE_SIZE + 1);
+    mWindStatusLabel->setFont(windStatusFont);
+    mainLayout->addWidget(mWindStatusLabel);
+
+    // Add wind speed & direction debug line.
+    mWindVelocityLabel = new QLabel(this);
+    mWindVelocityLabel->setAlignment(Qt::AlignCenter);
+    mWindVelocityLabel->setWordWrap(true);
+    QFont mWindVelocityFont = mWindVelocityLabel->font();
+    mWindVelocityFont.setPointSize(FONT_BASE_SIZE + 1);
+    mWindVelocityLabel->setFont(mWindVelocityFont);
+    mainLayout->addWidget(mWindVelocityLabel);
+
     mainLayout->addSpacing(20);
 
     // Create Ok / Cancel ButtonBoxBox with a Repo button.
@@ -236,6 +256,7 @@ AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
     });
 
     mainLayout->addWidget(buttonBox);
+    mAboutDialog = this;
 }
 
 /**

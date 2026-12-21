@@ -194,13 +194,13 @@ bool
 StickyWindow::run() {
     while (true) {
 
-        // Openbox needs help.
-        mOpenboxHelper->ensureOnTopOrOnBottomForOpenbox(mX11Window);
-
         // Fast quit on init error.
         if (mCanvasInitError) {
             return false;
         }
+
+        // Openbox needs help.
+        mOpenboxHelper->ensureOnTopOrOnBottomForOpenbox(mX11Window);
 
         // Handle X11 events. Close when requested.
         if (handleX11EventQueue()) {
@@ -211,12 +211,27 @@ StickyWindow::run() {
         // Handle Qt6 events.
         QCoreApplication::processEvents();
 
+        // Determine whether drawing is allowed on this desktop.
+        const int VISIBLE_DESKTOP = mXHelper->getVisibleDesktop();
+        const int PREFERRED_DESKTOP = mSettingsHelper->
+            getIntSetting(SettingsHelper::PREFERRED_DESKTOP);
+
+        // Update desktop visibility.
+        mIsDesktopVisible = (VISIBLE_DESKTOP == -1) ||
+            (PREFERRED_DESKTOP == -1) ||
+            (VISIBLE_DESKTOP == PREFERRED_DESKTOP);
+        mCanvas->setDesktopVisible(mIsDesktopVisible);
+
         // Draw vulkan, then window layer canvas.
         if (!mCanvas->drawCanvas()) {
             return false;
         }
-        draw();
+        if (mIsDesktopVisible) {
+            draw();
+        }
     }
+
+    return true;
 }
 
 /**

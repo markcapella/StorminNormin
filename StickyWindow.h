@@ -67,6 +67,13 @@ class StickyWindow {
          */
         Window getX11Window() const;
 
+        /**
+         * Gettter for mPreviousDesktop.
+         */
+        int getPreviousDesktop() const {
+            return mPreviousDesktop;
+        }
+
     private:
         /**
          * Initialize Transparency & TrueColor 32.
@@ -231,6 +238,7 @@ class StickyWindow {
         Window mX11Window = X11_NONE;
         char* mWindowTitle = nullptr;
         bool mCanvasInitError = false;
+        bool mIsDesktopVisible = false;
 
         bool mIsVisuallyTransparent = false;
         XVisualInfo mVisualInfoStruct { };

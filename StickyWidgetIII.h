@@ -79,6 +79,7 @@ extern RecentsHelper* mRecentsHelper;
 extern SettingsHelper* mSettingsHelper;
 extern TranslationHelper* mTranslationHelper;
 extern OpenboxHelper* mOpenboxHelper;
+extern AboutDialog* mAboutDialog;
 extern StickyWindow* mStickyWindow;
 
 extern Canvas* mCanvas;

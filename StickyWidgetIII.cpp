@@ -41,6 +41,7 @@ RecentsHelper* mRecentsHelper = nullptr;
 SettingsHelper* mSettingsHelper = nullptr;
 TranslationHelper* mTranslationHelper = nullptr;
 OpenboxHelper* mOpenboxHelper = nullptr;
+AboutDialog* mAboutDialog = nullptr;
 StickyWindow* mStickyWindow = nullptr;
 
 Canvas* mCanvas = nullptr;

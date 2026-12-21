@@ -263,7 +263,7 @@ SettingsHelper::ensureSettingsAreConfigurable() {
 /**
  * Return the value type of a Setting by key.
  */
-SettingsPropertyType
+SettingsHelper::SettingsPropertyType
 SettingsHelper::getSettingsValueType(const QString key) {
     const int SETTINGS_SIZE = PROPERTIES.size();
 

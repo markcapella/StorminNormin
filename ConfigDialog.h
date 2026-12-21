@@ -22,6 +22,14 @@ class ConfigDialog : public QDialog {
     Q_OBJECT
 
     public:
+
+        // Tab constructors.
+        struct SettingsTabInfo {
+            QString tabName;
+            int settingCount = 0;
+            QFormLayout* form = nullptr;
+        };
+
         static inline const int CONFIG_DIALOG_WIDTH = 575;
         static inline const int CONFIG_DIALOG_HEIGHT = 525;
 
@@ -135,15 +143,7 @@ class ConfigDialog : public QDialog {
         Window mWindow = X11_NONE;
 
         QVBoxLayout* mMainLayout = nullptr;
-
         QTabWidget* mTabWidget;
-
-        QFormLayout* mSnowFlakesForm = nullptr;
-        int mSnowFlakesRowCount = 0;
-
-        QFormLayout* mAdvancedForm = nullptr;
-        int mAdvancedFormRowCount = 0;
-
         QHBoxLayout* mButtonLayout = nullptr;
 
         QPushButton* mResetButton = nullptr;
@@ -152,8 +152,10 @@ class ConfigDialog : public QDialog {
         QPushButton* mApplyButton = nullptr;
         QPushButton* mCancelButton = nullptr;
 
+        std::vector<SettingsTabInfo> mSettingsTabs;
+
         QList<bool> mSettingChanges;
 
         QDialog* mAboutDialog = nullptr;
-
 };
+

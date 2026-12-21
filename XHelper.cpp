@@ -113,28 +113,23 @@ XHelper::getWMNameFromRootWindow(const Window rootWindow) {
         return "";
     }
 
-    Atom resultType;
-    int resultFormat;
-    unsigned long resultCount;
-    unsigned long unused;
-
+    Atom resultType = 0;
+    int resultFormat = 0;
+    unsigned long resultCount = 0, unused = 0;
     unsigned char* resultWindowPtr = nullptr;
-    if (XGetWindowProperty(mDisplay, rootWindow, mAtomGetWMName,
-        0, 1024, False, mAtomGetUTF8String, &resultType, &resultFormat,
-        &resultCount, &unused, &resultWindowPtr) == X11_SUCCESS) {
 
-        if (resultWindowPtr != nullptr) {
-            if (resultType == mAtomGetUTF8String ||
-                resultType == XA_STRING) {
-                const string WM_NAME(reinterpret_cast
-                    <char*> (resultWindowPtr), resultCount);
-                XFree(resultWindowPtr);
-                resultWindowPtr = nullptr;
-                return WM_NAME;
-            }
-        }
+    if (XGetWindowProperty(mDisplay, rootWindow, mAtomGetWMName,
+        0, 1024, False, AnyPropertyType, &resultType, &resultFormat,
+        &resultCount, &unused, &resultWindowPtr) == X11_SUCCESS &&
+        resultWindowPtr != nullptr && resultFormat == 8 && unused == 0 &&
+        (resultType == mAtomGetUTF8String || resultType == XA_STRING)) {
+        const string WM_NAME(reinterpret_cast<char*>(resultWindowPtr),
+            resultCount);
+        XFree(resultWindowPtr);
+        return WM_NAME;
     }
 
+    XFree(resultWindowPtr);
     return "";
 }
 
@@ -149,16 +144,13 @@ XHelper::isACompositorRunning() {
         return false;
     }
 
-    Atom composite_atom;
-    composite_atom = XInternAtom(mDisplay, "_NET_WM_CM_S0", True);
-    if (composite_atom != X11_NONE) {
-        return true;
-    }
-    if (XGetSelectionOwner(mDisplay, composite_atom) != X11_NONE) {
-        return true;
-    }
+    // Check for a compositor owning the screen selection.
+    char selectionName[32];
+    snprintf(selectionName, sizeof(selectionName),
+        "_NET_WM_CM_S%d", DefaultScreen(mDisplay));
 
-    return false;
+    return XGetSelectionOwner(mDisplay, XInternAtom(mDisplay,
+        selectionName, False)) != X11_NONE;
 }
 
 /**
@@ -166,39 +158,45 @@ XHelper::isACompositorRunning() {
  */
 QString
 XHelper::getCompositorName() {
-    const string ATOM_NAME = "_NET_WM_CM_S" +
-        to_string(DefaultScreen(mDisplay));
-    const Atom CM_SELECTION = XInternAtom(mDisplay,
-        ATOM_NAME.c_str(), False);
+    const string ATOM_NAME = "_NET_WM_CM_S" + to_string(DefaultScreen(
+        mDisplay));
+    const Atom CM_SELECTION = XInternAtom(mDisplay, ATOM_NAME.c_str(),
+        False);
 
-    // 2. Find the window that owns this selection
-    const Window WINDOW_OWNER = XGetSelectionOwner(
-        mDisplay, CM_SELECTION);
+    // Find the window that owns this selection.
+    const Window WINDOW_OWNER = XGetSelectionOwner(mDisplay, CM_SELECTION);
     if (WINDOW_OWNER == X11_NONE) {
         return QString("");
     }
 
-    Atom actual_type;
-    int actual_format;
-    unsigned long nitems, bytes_after;
-    unsigned char* prop_name = nullptr;
+    Atom type = 0; int format = 0;
+    unsigned long nItems = 0, unusedBytes = 0;
+    unsigned char* properties = nullptr;
 
     const Atom UTF8_STRING = XInternAtom(mDisplay, "UTF8_STRING", False);
-    if (XGetWindowProperty(mDisplay, WINDOW_OWNER, mAtomGetWMName,
-        0, 1024, False, UTF8_STRING, &actual_type, &actual_format,
-        &nitems, &bytes_after, &prop_name) == X11_SUCCESS && prop_name) {
-        string name(reinterpret_cast<char*>(prop_name));
-        XFree(prop_name);
-        return QString(name.c_str());
-    }
 
-    // Fallback to standard WM_NAME if _NET_WM_NAME isn't set
+    if (XGetWindowProperty(mDisplay, WINDOW_OWNER, mAtomGetWMName, 0,
+        1024, False, AnyPropertyType, &type, &format, &nItems,
+        &unusedBytes, &properties) == X11_SUCCESS && format == 8 &&
+        nItems > 0 && properties != nullptr && unusedBytes == 0 &&
+        (type == UTF8_STRING || type == XA_STRING)) {
+        const QString NAME = type == UTF8_STRING ?
+            QString::fromUtf8(reinterpret_cast<char*>(properties),
+                static_cast<qsizetype>(nItems)) :
+            QString::fromLatin1(reinterpret_cast<char*>(properties),
+                static_cast<qsizetype>(nItems));
+        XFree(properties);
+        return NAME;
+    }
+    XFree(properties);
+
+    // Fallback to standard WM_NAME if _NET_WM_NAME isn't set.
     char* classic_name = nullptr;
     if (XFetchName(mDisplay, WINDOW_OWNER, &classic_name) &&
         classic_name) {
-        string name(classic_name);
+        const QString NAME = QString::fromLocal8Bit(classic_name);
         XFree(classic_name);
-        return QString(name.c_str());
+        return NAME;
     }
 
     return QString("");
@@ -210,18 +208,22 @@ XHelper::getCompositorName() {
 bool
 XHelper::isTransparentVisually() {
     // Ensure we have a compositor running.
-    if (!mXHelper->isACompositorRunning()) {
+    if (!isACompositorRunning()) {
         return false;
     }
 
-    XVisualInfo visualInfoStruct{};
-    const int VISUAL_COLOR_DEPTH = 32;
-    if (XMatchVisualInfo(mDisplay, DefaultScreen(mDisplay),
-        VISUAL_COLOR_DEPTH, TrueColor, &visualInfoStruct)) {
-        return true;
+    XVisualInfo visualInfo{};
+    if (!XMatchVisualInfo(mDisplay, DefaultScreen(mDisplay),
+        32, TrueColor, &visualInfo)) {
+        return false;
     }
 
-    return false;
+    const XRenderPictFormat* PICTURE_FORMAT = XRenderFindVisualFormat(
+        mDisplay, visualInfo.visual);
+
+    return PICTURE_FORMAT != nullptr &&
+        PICTURE_FORMAT->type == PictTypeDirect &&
+        PICTURE_FORMAT->direct.alphaMask != 0;
 }
 
 /**
@@ -229,9 +231,9 @@ XHelper::isTransparentVisually() {
  */
 bool
 XHelper::isTransparentToPointer() {
-    // Check for the Composite Extension.
+    // Check for the Shape Extension.
     int dummy1, dummy2;
-    if (!XCompositeQueryExtension(mDisplay, &dummy1, &dummy2)) {
+    if (!XShapeQueryExtension(mDisplay, &dummy1, &dummy2)) {
         return false;
     }
 
@@ -254,18 +256,17 @@ XHelper::isDesktopShowing() {
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
 
-    if (XGetWindowProperty(mDisplay, DefaultRootWindow(
-        mDisplay), XInternAtom(mDisplay,
-        "_NET_SHOWING_DESKTOP", False), 0, (~0L), False,
-        AnyPropertyType, &type, &format, &nItems,
-        &unusedBytes, &properties) == X11_SUCCESS &&
-        format == 32 && nItems > 0 &&
-        (*(long*) (void*) properties == 1)) {
+    if (XGetWindowProperty(mDisplay, DefaultRootWindow(mDisplay),
+        XInternAtom(mDisplay, "_NET_SHOWING_DESKTOP", False), 0, 1,
+        False, XA_CARDINAL, &type, &format, &nItems, &unusedBytes,
+        &properties) == X11_SUCCESS && type == XA_CARDINAL &&
+        format == 32 && nItems >= 1 && properties != nullptr &&
+        *(unsigned long*) (void*) properties == 1) {
         XFree(properties);
         return true;
     }
-    XFree(properties);
 
+    XFree(properties);
     return false;
 }
 
@@ -285,12 +286,14 @@ XHelper::getVisibleDesktop() {
 
     if (XGetWindowProperty(mDisplay, DefaultRootWindow(
         mDisplay), XInternAtom(mDisplay, "_NET_CURRENT_DESKTOP",
-        False), 0, 1, False, AnyPropertyType, &type, &format,
+        False), 0, 1, False, XA_CARDINAL, &type, &format,
         &nItems, &unusedBytes, &properties) == X11_SUCCESS &&
-        type == XA_CARDINAL) {
-        const long result = *(long*) (void*) properties;
+        type == XA_CARDINAL && format == 32 && nItems >= 1 &&
+        properties != nullptr) {
+        const unsigned long RESULT = *(unsigned long*)
+            (void*) properties;
         XFree(properties);
-        return result;
+        return RESULT;
     }
 
     XFree(properties);
@@ -326,7 +329,7 @@ XHelper::setVisibleDesktop(const long desktop) {
  * This method returns the maximum number of allowable
  * workspaces, where the OS allows multiple / virtual workspaces.
  *
- * Result == -1 means one big workspace is visible (Viewport).
+ * Result == 1 means one big workspace is visible (Viewport).
  */
 long
 XHelper::getMaximumDesktops() {
@@ -340,9 +343,9 @@ XHelper::getMaximumDesktops() {
         mDisplay), XInternAtom(mDisplay, "_NET_NUMBER_OF_DESKTOPS",
         False), 0L, 1L, False, XA_CARDINAL, &type, &format, &nItems,
         &unusedBytes, &properties);
-    if (RESULT == X11_SUCCESS && properties != nullptr &&
-        type == XA_CARDINAL && nItems > 0) {
-        result = static_cast<int>(*(long*) properties);
+    if (RESULT == X11_SUCCESS && type == XA_CARDINAL &&
+        format == 32 && nItems >= 1 && properties != nullptr) {
+        result = static_cast<long>(*(unsigned long*) (void*) properties);
     }
 
     XFree(properties);
@@ -362,16 +365,17 @@ XHelper::getWindowsStackedList() {
     vector<Window> result;
     if (XGetWindowProperty(mDisplay, DefaultRootWindow(mDisplay),
         XInternAtom(mDisplay, "_NET_CLIENT_LIST_STACKING", False),
-        0L, 1024, False, XA_WINDOW, &type, &format, &nItems,
-        &unusedBytes, &properties) == X11_SUCCESS) {
+        0L, 1024, False, XA_WINDOW, &type, &format, &nItems, &unusedBytes,
+        &properties) == X11_SUCCESS && type == XA_WINDOW &&
+        format == 32 && properties != nullptr) {
         Window* windows = (Window*) properties;
         // 0 is desktop, add up.
         for (unsigned long i = 0; i < nItems; i++) {
             result.push_back(windows[i]);
         }
     }
-    XFree(properties);
 
+    XFree(properties);
     return result;
 }
 
@@ -425,11 +429,13 @@ XHelper::waitForWindowInStackedList(const Window window,
 bool
 XHelper::waitForWindowMapState(const Window window,
     const MapState mapState, const int maxWaitTimeMS) {
+
     WinInfo* winInfo = getWinInfoForWindow(window);
     if (winInfo && winInfo->mapState == mapState) {
         delete winInfo;
         return true;
     }
+    delete winInfo;
 
     const chrono::milliseconds MAX_WAIT_TIME(maxWaitTimeMS);
     const chrono::milliseconds DELAY_TIME(10);
@@ -441,13 +447,12 @@ XHelper::waitForWindowMapState(const Window window,
             delete winInfo;
             return true;
         }
+        delete winInfo;
+
         this_thread::sleep_for(DELAY_TIME);
         timeWaited += DELAY_TIME;
     }
 
-    if (winInfo) {
-        delete winInfo;
-    }
     return false;
 }
 
@@ -494,11 +499,10 @@ XHelper::getWindowStackNumber(const Window window) {
         WinInfo* winInfo = winInfos[i];
         if (winInfo->window == window) {
             result = i;
-            delete winInfos[i];
         }
+        delete winInfos[i];
     }
 
-    winInfos.clear();
     return result;
 }
 
@@ -511,10 +515,12 @@ XHelper::getWindowPosition(const Window window) {
     int yCoord = 0;
     Window unused;
 
-    XTranslateCoordinates(mDisplay, window, DefaultRootWindow(
-        mDisplay), 0, 0, &xCoord, &yCoord, &unused);
+    if (XTranslateCoordinates(mDisplay, window, DefaultRootWindow(
+        mDisplay), 0, 0, &xCoord, &yCoord, &unused)) {
+        return QPoint(xCoord, yCoord);
+    }
 
-    return QPoint(xCoord, yCoord);
+    return QPoint(0, 0);
 }
 
 /**
@@ -522,17 +528,17 @@ XHelper::getWindowPosition(const Window window) {
  */
 QSize
 XHelper::getWindowSize(const Window window) {
-    XWindowAttributes wAttrs;
-    XGetWindowAttributes(mDisplay, window, &wAttrs);
+    XWindowAttributes wAttrs {};
 
-    return QSize(wAttrs.width, wAttrs.height);
+    return XGetWindowAttributes(mDisplay, window, &wAttrs) ?
+        QSize(wAttrs.width, wAttrs.height) : QSize(0, 0);
 }
 
 /**
- * Getter for Decorated Window Size.
+ * Getter for Decorated Window Offset.
  */
-QSize
-XHelper::getWindowFrameOffset(const Window window) {
+XHelper::FrameExtents
+XHelper::getWindowFrameExtents(const Window window) {
     Atom type = 0; int format = 0;
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
@@ -542,16 +548,18 @@ XHelper::getWindowFrameOffset(const Window window) {
         0, 4, False, XA_CARDINAL, &type, &format, &nItems,
         &unusedBytes, &properties);
 
-    if (CALL_RESULT == X11_SUCCESS &&
-        properties != nullptr && nItems == 4) {
-        const long* DATA = reinterpret_cast<long*> (properties);
-        const QSize RESULT(DATA[0], DATA[2]);
+    if (CALL_RESULT == X11_SUCCESS && type == XA_CARDINAL &&
+        format == 32 && nItems == 4 && unusedBytes == 0 &&
+        properties != nullptr) {
+        const unsigned long* DATA = reinterpret_cast<unsigned long*>
+            (properties);
+        const FrameExtents RESULT {DATA[0], DATA[1], DATA[2], DATA[3]};
         XFree(properties);
         return RESULT;
     }
 
     XFree(properties);
-    return QSize(0, 0);
+    return FrameExtents {};
 }
 
 /**
@@ -559,10 +567,10 @@ XHelper::getWindowFrameOffset(const Window window) {
  */
 int
 XHelper::getWindowMapstate(const Window window) {
-    XWindowAttributes wAttrs;
-    XGetWindowAttributes(mDisplay, window, &wAttrs);
+    XWindowAttributes wAttrs {};
 
-    return wAttrs.map_state;
+    return XGetWindowAttributes(mDisplay, window, &wAttrs) ?
+        wAttrs.map_state : IsUnmapped;
 }
 
 /**
@@ -574,18 +582,18 @@ XHelper::getWindowPID(const Window window) {
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
 
-    // Request the property from the X server
     const int RESULT = XGetWindowProperty(mDisplay, window,
-        XInternAtom(mDisplay, "_NET_WM_PID", True), 0, 1024, False,
-        AnyPropertyType, &type, &format, &nItems, &unusedBytes,
-        &properties);
+        XInternAtom(mDisplay, "_NET_WM_PID", False), 0, 1, False,
+        XA_CARDINAL, &type, &format, &nItems, &unusedBytes, &properties);
 
     unsigned long pid = 0;
-    pid = (RESULT == X11_SUCCESS && properties != nullptr) ?
-        *((unsigned long*) properties) : 0;
+    if (RESULT == X11_SUCCESS && type == XA_CARDINAL && format == 32 &&
+        nItems >= 1 && properties != nullptr) {
+        pid = *(unsigned long*) (void*) properties;
+    }
 
     XFree(properties);
-    return pid;
+    return static_cast<pid_t>(pid);
 }
 
 /**
@@ -593,11 +601,12 @@ XHelper::getWindowPID(const Window window) {
  */
 void
 XHelper::setWindowPID(const Window window) {
-    const pid_t PID = getpid();
+    const unsigned long PID = static_cast<unsigned long>
+        (getpid());
 
     XChangeProperty(mDisplay, window, XInternAtom(mDisplay,
         "_NET_WM_PID", False), XA_CARDINAL, 32, PropModeReplace,
-        (unsigned char*) &PID, 1);
+        reinterpret_cast<const unsigned char*>(&PID), 1);
     XFlush(mDisplay);
 }
 
@@ -624,19 +633,19 @@ XHelper::getWindowTitle(const Window window) {
     const int TITLE_LENGTH = 40;
     char mTitleOfWindow[TITLE_LENGTH + 1] = "";
 
-    XTextProperty titleBarName;
+    XTextProperty titleBarName {};
     int outP = 0;
 
-    if (XGetWMName(mDisplay, window, &titleBarName)) {
+    if (XGetWMName(mDisplay, window, &titleBarName) &&
+        titleBarName.value != nullptr && titleBarName.format == 8) {
         const char* NAME_PTR = (char*) titleBarName.value;
-        const int NAME_LEN = strlen(NAME_PTR);
-
+        const unsigned long NAME_LEN = titleBarName.nitems;
         for (; outP < NAME_LEN && outP < TITLE_LENGTH; outP++) {
-            mTitleOfWindow[outP] = isprint(*(NAME_PTR + outP)) ?
-                *(NAME_PTR + outP) : ' ';
+            const unsigned char CHAR = NAME_PTR[outP];
+            mTitleOfWindow[outP] = isprint(CHAR) ? CHAR : ' ';
         }
-        XFree(titleBarName.value);
     }
+    XFree(titleBarName.value);
 
     for (; outP < TITLE_LENGTH; outP++) {
         mTitleOfWindow[outP] = ' ';
@@ -651,8 +660,7 @@ XHelper::getWindowTitle(const Window window) {
  */
 string
 XHelper::getWindowTitleFromPID(const pid_t pid) {
-    const vector<Window> windows = mXHelper->
-        getWindowsStackedList();
+    const vector<Window> windows = getWindowsStackedList();
     const int WINDOWS_SIZE = windows.size();
 
     for (int i = 0; i < WINDOWS_SIZE; i++) {
@@ -677,7 +685,8 @@ XHelper::getWindowDesktop(const Window window) {
 
     if (XGetWindowProperty(mDisplay, window, XInternAtom(mDisplay,
         "_NET_WM_DESKTOP", False), 0, 1, False, AnyPropertyType, &type,
-        &format, &nItems, &unusedBytes, &properties) == X11_SUCCESS) {        if (type == XA_CARDINAL && format == 32 &&
+        &format, &nItems, &unusedBytes, &properties) == X11_SUCCESS) {
+        if (type == XA_CARDINAL && format == 32 &&
             nItems == 1 && properties) {
             const unsigned long DESKTOP = *reinterpret_cast
                 <unsigned long*>(properties);
@@ -699,11 +708,20 @@ void
 XHelper::setWindowDesktop(const Window window,
     const long workspace) {
 
-    const unsigned long WORKSPACE = workspace == -1 ?
+    XEvent event {};
+
+    event.xclient.type = ClientMessage;
+    event.xclient.display = mDisplay;
+    event.xclient.window = window;
+    event.xclient.message_type = XInternAtom(mDisplay,
+        "_NET_WM_DESKTOP", False);
+    event.xclient.format = 32;
+    event.xclient.data.l[0] = (workspace == -1) ?
         0xFFFFFFFFUL : workspace;
-    XChangeProperty(mDisplay, window, XInternAtom(mDisplay,
-        "_NET_WM_DESKTOP", false), XA_CARDINAL, 32, PropModeReplace,
-        reinterpret_cast<const unsigned char*>(&WORKSPACE), 1);
+    event.xclient.data.l[1] = 1; // Application source.
+
+    XSendEvent(mDisplay, DefaultRootWindow(mDisplay), False,
+        SubstructureNotifyMask | SubstructureRedirectMask, &event);
 
     XFlush(mDisplay);
 }
@@ -736,25 +754,22 @@ XHelper::isWindowHiddenByNetWMState(const Window window) {
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
 
-    if (XGetWindowProperty(mDisplay, window, XInternAtom(
-        mDisplay, "_NET_WM_STATE", False), 0, (~0L), False,
-        AnyPropertyType, &type, &format, &nItems,
-        &unusedBytes, &properties) == X11_SUCCESS &&
-        format == 32) {
+    if (XGetWindowProperty(mDisplay, window, XInternAtom(mDisplay,
+        "_NET_WM_STATE", False), 0, (~0L), False, XA_ATOM, &type,
+        &format, &nItems, &unusedBytes, &properties) == X11_SUCCESS &&
+        type == XA_ATOM && format == 32 && properties != nullptr) {
+        const Atom* ATOMS = (Atom*) properties;
+        const Atom HIDDEN_ATOM = XInternAtom(mDisplay,
+            "_NET_WM_STATE_HIDDEN", False);
         for (unsigned long i = 0; i < nItems; i++) {
-            char* nameString = XGetAtomName(mDisplay,
-                ((Atom*) (void*) properties) [i]);
-            if (strcmp("_NET_WM_STATE_HIDDEN",
-                nameString) == 0) {
-                XFree(nameString);
+            if (ATOMS[i] == HIDDEN_ATOM) {
                 XFree(properties);
                 return true;
             }
-            XFree(nameString);
         }
     }
-    XFree(properties);
 
+    XFree(properties);
     return false;
 }
 
@@ -768,17 +783,19 @@ XHelper::isWindowHiddenByWMState(const Window window) {
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
 
-    if (XGetWindowProperty(mDisplay, window, XInternAtom(
-        mDisplay, "WM_STATE", False), 0, (~0L), False,
-        AnyPropertyType, &type, &format, &nItems,
-        &unusedBytes, &properties) == X11_SUCCESS &&
-        format == 32 && nItems > 0 &&
-        (*(long*) (void*) properties != NormalState)) {
-        XFree(properties);
-        return true;
-    }
-    XFree(properties);
+    const Atom WM_STATE_ATOM = XInternAtom(mDisplay,
+        "WM_STATE", False);
 
+    if (XGetWindowProperty(mDisplay, window, WM_STATE_ATOM, 0, 2, False,
+        WM_STATE_ATOM, &type, &format, &nItems, &unusedBytes,
+        &properties) == X11_SUCCESS && type == WM_STATE_ATOM &&
+        format == 32 && nItems >= 1 && properties != nullptr) {
+        const unsigned long STATE = *(unsigned long*) (void*) properties;
+        XFree(properties);
+        return STATE != NormalState;
+    }
+
+    XFree(properties);
     return false;
 }
 
@@ -791,25 +808,23 @@ XHelper::isWindowSticky(const Window window) {
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
 
-    if (XGetWindowProperty(mDisplay, window, XInternAtom(
-        mDisplay, "_NET_WM_STATE", False), 0, (~0L), False,
-        AnyPropertyType, &type, &format, &nItems,
-        &unusedBytes, &properties) == X11_SUCCESS &&
-        type == XA_ATOM) {
+    if (XGetWindowProperty(mDisplay, window, XInternAtom(mDisplay,
+        "_NET_WM_STATE", False), 0, (~0L), False, XA_ATOM, &type,
+        &format, &nItems, &unusedBytes, &properties) == X11_SUCCESS &&
+        type == XA_ATOM && format == 32 && properties != nullptr) {
+        const Atom* ATOMS = (Atom*) properties;
+        const Atom STICKY_ATOM = XInternAtom(mDisplay,
+            "_NET_WM_STATE_STICKY", False);
+
         for (unsigned long i = 0; i < nItems; i++) {
-            char* nameString = XGetAtomName(mDisplay,
-                ((Atom*) (void*) properties) [i]);
-            if (strcmp(nameString,
-                "_NET_WM_STATE_STICKY") == 0) {
-                XFree(nameString);
+            if (ATOMS[i] == STICKY_ATOM) {
                 XFree(properties);
                 return true;
             }
-            XFree(nameString);
         }
     }
-    XFree(properties);
 
+    XFree(properties);
     return false;
 }
 
@@ -822,131 +837,24 @@ XHelper::isWindowDock(const Window window) {
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
 
-    if (XGetWindowProperty(mDisplay, window, XInternAtom(
-        mDisplay, "_NET_WM_WINDOW_TYPE", False), 0, (~0L),
-        False, AnyPropertyType, &type, &format, &nItems,
-        &unusedBytes, &properties) == X11_SUCCESS &&
-        format == 32) {
-        for (int i = 0; (unsigned long)i < nItems; i++) {
-            char* nameString = XGetAtomName(mDisplay,
-                ((Atom*) (void*) properties) [i]);
-            if (strcmp(nameString,
-                "_NET_WM_WINDOW_TYPE_DOCK") == 0) {
-                XFree(nameString);
+    if (XGetWindowProperty(mDisplay, window, XInternAtom(mDisplay,
+        "_NET_WM_WINDOW_TYPE", False), 0, (~0L), False, XA_ATOM, &type,
+        &format, &nItems, &unusedBytes, &properties) == X11_SUCCESS &&
+        type == XA_ATOM && format == 32 && properties != nullptr) {
+        const Atom* ATOMS = (Atom*) properties;
+        const Atom DOCK_ATOM = XInternAtom(mDisplay,
+            "_NET_WM_WINDOW_TYPE_DOCK", False);
+
+        for (unsigned long i = 0; i < nItems; i++) {
+            if (ATOMS[i] == DOCK_ATOM) {
                 XFree(properties);
                 return true;
             }
-            XFree(nameString);
         }
     }
+
     XFree(properties);
-
     return false;
-}
-
-/**
- * Find toplevel for reparented decorations.
- */
-Window
-XHelper::getToplevelOfWindow(const Window window) {
-    Window rooWindow = X11_NONE, parentWindow = X11_NONE;
-    Window* unusedChild = nullptr;
-    unsigned int unusedChildren;
-
-    Window traverseWindow = window;
-    while (XQueryTree(mDisplay, traverseWindow,
-        &rooWindow, &parentWindow, &unusedChild, &unusedChildren)) {
-        XFree(unusedChild);
-        if (parentWindow == X11_NONE || parentWindow == rooWindow) {
-            break;
-        }
-        traverseWindow = parentWindow;
-    }
-
-    return traverseWindow;
-}
-
-/**
- * Queries and resolves XShape extents with an optional fallback.
- */
-XHelper::WindowShapeResult
-XHelper::getWindowShapeExtents(const Window eachWindow,
-    const Window receivingWindow) {
-
-    const WindowShapeResult RESULT = queryWindowShape(receivingWindow);
-
-    if (!RESULT.shapeInputSet && eachWindow != receivingWindow) {
-        const WindowShapeResult fallbackResult =
-            queryWindowShape(eachWindow);
-        if (fallbackResult.success) {
-            return fallbackResult;
-        }
-    }
-
-    return RESULT;
-}
-
-/**
- * Generic helper to query the shape extents for any given window.
- */
-XHelper::WindowShapeResult
-XHelper::queryWindowShape(const Window window) {
-
-    int iUnused = 0; unsigned uUnused = 0;
-    int shapeInputSet = 0; unsigned iw = 0, ih = 0;
-
-    XShapeQueryExtents(mDisplay, window,
-        &iUnused, &iUnused, &iUnused, &uUnused, &uUnused,
-        &shapeInputSet, &iUnused, &iUnused, &iw, &ih);
-
-    return (shapeInputSet != 0) ?
-        WindowShapeResult{shapeInputSet, iw, ih, true} :
-        WindowShapeResult{0, 0, 0, false};
-}
-
-/**
- * Generic helper to query the shape extents for any given window.
- */
-QRect
-XHelper::getEffectiveRect(const Window topWindow,
-    const QRect windowRect) {
-
-    // If the property is unavailable, preserve the original
-    // rectangle exactly as the original implementation did.
-    unsigned char* topWindowProperties = nullptr;
-    {   Atom uType;
-        int uFormat;
-        unsigned long uItems, uAfter;
-
-        const Atom NET_FRAME_EXTENTS = XInternAtom(mDisplay,
-            "_NET_FRAME_EXTENTS", True);
-        const int EXTENTS_RESULT = XGetWindowProperty(mDisplay,
-            topWindow, NET_FRAME_EXTENTS, 0, 4, False, XA_CARDINAL,
-            &uType, &uFormat, &uItems, &uAfter, &topWindowProperties);
-        if (EXTENTS_RESULT != X11_SUCCESS || !topWindowProperties) {
-            return windowRect;
-        }
-
-        // A valid _NET_FRAME_EXTENTS property contains four values:
-        // left, right, top, bottom.
-        if (uItems < 4) {
-            XFree(topWindowProperties);
-            return windowRect;
-        }
-
-        // Return effective rect.
-        const unsigned long* EXT = reinterpret_cast<
-            const unsigned long*>(topWindowProperties);
-
-        QRect effectiveRect = windowRect;
-        effectiveRect.setLeft(effectiveRect.left() - EXT[0]);
-        effectiveRect.setTop(effectiveRect.top() - EXT[2]);
-        effectiveRect.setRight(effectiveRect.right() + EXT[1]);
-        effectiveRect.setBottom(effectiveRect.bottom() + EXT[3]);
-
-        XFree(topWindowProperties);
-        return effectiveRect;
-    }
 }
 
 /**
@@ -958,21 +866,18 @@ XHelper::doesWindowStayFullScreen(const Window window) {
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
 
-    if (XGetWindowProperty(mDisplay, window, XInternAtom(
-        mDisplay, "_NET_WM_STATE", False), 0, (~0L), False,
-        AnyPropertyType, &type, &format, &nItems,
-        &unusedBytes, &properties) == X11_SUCCESS &&
+    const Atom STATE_FULLSCREEN = XInternAtom(mDisplay,
+        "_NET_WM_STATE_FULLSCREEN", False);
+
+    if (XGetWindowProperty(mDisplay, window, XInternAtom(mDisplay,
+        "_NET_WM_STATE", False), 0, (~0L), False, XA_ATOM, &type,
+        &format, &nItems, &unusedBytes, &properties) == X11_SUCCESS &&
         type == XA_ATOM && format == 32 && properties) {
         for (unsigned long i = 0; i < nItems; i++) {
-            char* nameString = XGetAtomName(mDisplay,
-                ((Atom*) (void*) properties) [i]);
-            if (strcmp("_NET_WM_STATE_FULLSCREEN",
-                nameString) == 0) {
-                XFree(nameString);
+            if (((Atom*) (void*) properties)[i] == STATE_FULLSCREEN) {
                 XFree(properties);
                 return true;
             }
-            XFree(nameString);
         }
     }
     XFree(properties);
@@ -980,30 +885,24 @@ XHelper::doesWindowStayFullScreen(const Window window) {
     return false;
 }
 
-/**
- * Check window _NET_WM_STATE for _NET_WM_STATE_ABOVE.
- */
 bool
 XHelper::doesWindowStayOnTop(const Window window) {
     Atom type = 0; int format = 0;
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
 
-    if (XGetWindowProperty(mDisplay, window, XInternAtom(
-        mDisplay, "_NET_WM_STATE", False), 0, (~0L), False,
-        AnyPropertyType, &type, &format, &nItems,
-        &unusedBytes, &properties) == X11_SUCCESS &&
+    const Atom STATE_ABOVE = XInternAtom(mDisplay,
+        "_NET_WM_STATE_ABOVE", False);
+
+    if (XGetWindowProperty(mDisplay, window, XInternAtom(mDisplay,
+        "_NET_WM_STATE", False), 0, (~0L), False, XA_ATOM, &type,
+        &format, &nItems, &unusedBytes, &properties) == X11_SUCCESS &&
         type == XA_ATOM && format == 32 && properties) {
         for (unsigned long i = 0; i < nItems; i++) {
-            char* nameString = XGetAtomName(mDisplay,
-                ((Atom*) (void*) properties) [i]);
-            if (strcmp("_NET_WM_STATE_ABOVE",
-                nameString) == 0) {
-                XFree(nameString);
+            if (((Atom*) (void*) properties)[i] == STATE_ABOVE) {
                 XFree(properties);
                 return true;
             }
-            XFree(nameString);
         }
     }
     XFree(properties);
@@ -1020,21 +919,18 @@ XHelper::doesWindowStayOnBottom(const Window window) {
     unsigned long nItems = 0, unusedBytes = 0;
     unsigned char* properties = nullptr;
 
-    if (XGetWindowProperty(mDisplay, window, XInternAtom(
-        mDisplay, "_NET_WM_STATE", False), 0, (~0L), False,
-        AnyPropertyType, &type, &format, &nItems,
-        &unusedBytes, &properties) == X11_SUCCESS &&
+    const Atom STATE_BELOW = XInternAtom(mDisplay,
+        "_NET_WM_STATE_BELOW", False);
+
+    if (XGetWindowProperty(mDisplay, window, XInternAtom(mDisplay,
+        "_NET_WM_STATE", False), 0, (~0L), False, XA_ATOM, &type,
+        &format, &nItems, &unusedBytes, &properties) == X11_SUCCESS &&
         type == XA_ATOM && format == 32 && properties) {
         for (unsigned long i = 0; i < nItems; i++) {
-            char* nameString = XGetAtomName(mDisplay,
-                ((Atom*) (void*) properties) [i]);
-            if (strcmp("_NET_WM_STATE_BELOW",
-                nameString) == 0) {
-                XFree(nameString);
+            if (((Atom*) (void*) properties)[i] == STATE_BELOW) {
                 XFree(properties);
                 return true;
             }
-            XFree(nameString);
         }
     }
     XFree(properties);
@@ -1134,14 +1030,17 @@ XHelper::getWinInfoForWindow(const Window window) {
     // Decorated Position.
     const QPoint WINDOW_POS = getWindowPosition(window);
     const QSize WINDOW_SIZE = getWindowSize(window);
-    const QSize FRAME_OFFSET = getWindowFrameOffset(window);
 
+    const FrameExtents FRAME_EXTENTS = getWindowFrameExtents(window);
     winInfo->windowRect = QRect(
-        QPoint(WINDOW_POS.x() - FRAME_OFFSET.width(),
-            WINDOW_POS.y() - FRAME_OFFSET.height()),
-        QSize(WINDOW_SIZE.width() + FRAME_OFFSET.width(),
-            WINDOW_SIZE.height() + FRAME_OFFSET.height())
+        QPoint(WINDOW_POS.x() - FRAME_EXTENTS.left,
+            WINDOW_POS.y() - FRAME_EXTENTS.top),
+        QSize(WINDOW_SIZE.width() + FRAME_EXTENTS.left +
+            FRAME_EXTENTS.right,
+            WINDOW_SIZE.height() + FRAME_EXTENTS.top +
+            FRAME_EXTENTS.bottom)
     );
+
 
     // Set all other WinInfo fields.
     winInfo->onWorkspace = getWindowDesktop(winInfo->window);
@@ -1160,7 +1059,7 @@ XHelper::getWinInfoForWindow(const Window window) {
  */
 string
 XHelper::getWindowString(const Window window) {
-    return string(format("0x0{:x}", (int) window));
+    return string(format("0x0{:x}", static_cast<unsigned int>(window)));
 }
 
 /**
@@ -1409,10 +1308,15 @@ XHelper::debugXReparentEvent(const XReparentEvent* event) {
  */
 void
 XHelper::debugXConfigureEvent(const XConfigureEvent* event) {
-    int posX; int posY; Window unused;
-    XTranslateCoordinates(mDisplay, event->window,
-        RootWindow(mDisplay, DefaultScreen(mDisplay)),
-        0, 0, &posX, &posY, &unused);
+    int posX = event->x;
+    int posY = event->y;
+
+    Window unused = X11_NONE;
+    if (!XTranslateCoordinates(mDisplay, event->window, RootWindow(
+        mDisplay, DefaultScreen(mDisplay)), 0, 0, &posX, &posY, &unused)) {
+        posX = event->x;
+        posY = event->y;
+    }
 
     printf("XConfigureEvent      W : 0x%08lx"
         " %9s  %05d"
@@ -1429,14 +1333,18 @@ XHelper::debugXConfigureEvent(const XConfigureEvent* event) {
  */
 void
 XHelper::debugXPropertyEvent(const XPropertyEvent* event) {
+    char* atomName = XGetAtomName(event->display, event->atom);
+
     printf("XPropertyEvent       W : 0x%08lx"
         " %9s  %05d"
         "  [ %-35s ]"
         "       ... %d.\n",
         event->window,
         mEventSerialString.c_str(), event->send_event,
-        XGetAtomName(event->display, event->atom),
+        atomName ? atomName : "",
         XPending(event->display));
+
+    XFree(atomName);
 }
 
 /**

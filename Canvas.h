@@ -55,17 +55,26 @@ class Canvas {
          */
         bool drawCanvas();
 
+        /**
+         * Sets whether the storm is enabled.
+         */
+        void setStormEnabled(const bool enabled) {
+            mStormEnabled = enabled;
+        }
+
+        /**
+         * Sets whether the storm is visible on the current desktop.
+         */
+        void setDesktopVisible(const bool visible) {
+            mDesktopVisible = visible;
+        }
+
     private:
 
         /**
-         * Init Canvas & its storm items array.
+         * Init Storm Items array.
          */
         void initStormItems();
-
-        /**
-         * Uninit Canvas.
-         */
-        void uninitStormItems();
 
         /**
          * Update each storm items position, etc during the storm.
@@ -73,15 +82,30 @@ class Canvas {
         void updateStormItem(int index, bool randomY = false);
 
         /**
-          * Routinely starts a new wind gust strength.
+         *  Uninit Storm Items.
          */
-        void updateWindGustVelocity();
+        void uninitStormItems();
+
+        /**
+         * Updates storm physics.
+         */
+        void updateStormPhysics();
+
+        /**
+         * Updates an individual storm item's physics.
+         */
+        void updateStormItemPhysics(int index);
 
         /**
          * Routinely updates wind gust state (on / off), &
          * direction & duration.
          */
         void updateWindGustDirAndDur(double currentTimeSeconds);
+
+        /**
+          * Routinely starts a new wind gust strength.
+         */
+        void updateWindGustVelocity();
 
         /**
          * Provides a binary shader from app resources folder.
@@ -100,6 +124,9 @@ class Canvas {
 
         // Storm canvas.
         bool mInitialized{false};
+
+        bool mStormEnabled = true;
+        bool mDesktopVisible = true;
 
         unsigned mCanvasWidth = -1;
         unsigned mCanvasHeight = -1;
