@@ -135,9 +135,6 @@ class Canvas {
 
         int mStormItemCount = -1;
 
-        float mFlakeRadiusX{0.0f};
-        float mFlakeRadiusY{0.0f};
-
         float mWindowCornerWidth{0.0f};
         float mWindowCornerHeight{0.0f};
 
@@ -175,6 +172,8 @@ class Canvas {
         vector<float> mWindSensitivity;
         vector<float> mFlakeX;
         vector<float> mFlakeY;
+        vector<float> mFlakeRadiusX;
+        vector<float> mFlakeRadiusY;
         vector<float> mSpeedX;
         vector<float> mSpeedY;
         vector<float> mInitialSpeedY;

@@ -48,11 +48,6 @@ Canvas::initCanvas() {
     mStormItemCount = (float) mSettingsHelper->getIntSetting(
         SettingsHelper::SNOW_FLAKES_COUNT);
 
-    mFlakeRadiusX = (mSettingsHelper->getIntSetting(SettingsHelper::
-        SNOW_FLAKES_SIZE) + 1) / static_cast<float>(mCanvasWidth);
-    mFlakeRadiusY = (mSettingsHelper->getIntSetting(SettingsHelper::
-        SNOW_FLAKES_SIZE) + 1) / static_cast<float>(mCanvasHeight);
-
     mWindowCornerWidth = 2.0f * (Button::BUTTON_WIDTH /
         static_cast<float>(mCanvasWidth));
     mWindowCornerHeight = 2.0f * (Button::BUTTON_WIDTH /
@@ -452,6 +447,8 @@ Canvas::initStormItems() {
 
     mFlakeX.resize(mStormItemCount);
     mFlakeY.resize(mStormItemCount);
+    mFlakeRadiusX.resize(mStormItemCount);
+    mFlakeRadiusY.resize(mStormItemCount);
     mSpeedX.resize(mStormItemCount);
     mSpeedY.resize(mStormItemCount);
     mInitialSpeedY.resize(mStormItemCount);
@@ -474,13 +471,27 @@ Canvas::initStormItems() {
  */
 void
 Canvas::updateStormItem(int particle, bool randomY) {
+    // Randomize individual flake size.
+    const int MIN_FLAKE_SIZE = mSettingsHelper->
+        getSettingsIntRangeMinimum(SettingsHelper::SNOW_FLAKES_SIZE);
+    const int MAX_FLAKE_SIZE = mSettingsHelper->
+        getIntSetting(SettingsHelper::SNOW_FLAKES_SIZE);
+
+    const int FLAKE_SIZE = MIN_FLAKE_SIZE +
+        (rand() % (MAX_FLAKE_SIZE - MIN_FLAKE_SIZE + 1));
+
+    mFlakeRadiusX[particle] = (FLAKE_SIZE + 1) /
+         static_cast<float>(mCanvasWidth);
+    mFlakeRadiusY[particle] = (FLAKE_SIZE + 1) /
+         static_cast<float>(mCanvasHeight);
+
     mFlakeX[particle] = -1.0f + static_cast<float>(rand()) /
         (static_cast<float>(RAND_MAX / 2.0f));
     if (randomY) {
         mFlakeY[particle] = -1.0f + static_cast<float>(rand()) /
             (static_cast<float>(RAND_MAX / 2.0f));
     } else {
-        mFlakeY[particle] = -1.0f - mFlakeRadiusY;
+        mFlakeY[particle] = -1.0f - mFlakeRadiusY[particle];
     }
 
     mFlakeColor[particle] = mFlakeColors[rand() % 4];
@@ -609,6 +620,8 @@ void
 Canvas::uninitStormItems() {
     mFlakeX.clear();
     mFlakeY.clear();
+    mFlakeRadiusX.clear();
+    mFlakeRadiusY.clear();
     mSpeedX.clear();
     mSpeedY.clear();
     mFlakeColor.clear();
@@ -756,7 +769,7 @@ Canvas::drawCanvas() {
         for (int i = 0; i < mStormItemCount; i++) {
             PushConstants constants{
                 mFlakeX[i], mFlakeY[i],
-                mFlakeRadiusX, mFlakeRadiusY,
+                mFlakeRadiusX[i], mFlakeRadiusY[i],
                 static_cast<float>(mFlakeColor[i].red) / 65535.0f,
                 static_cast<float>(mFlakeColor[i].green) / 65535.0f,
                 static_cast<float>(mFlakeColor[i].blue) / 65535.0f,
@@ -925,15 +938,15 @@ Canvas::updateStormItemPhysics(int index) {
         (mSpeedX[index] * 3.0f * mFlakeVariation[index]);
 
     // Respawn & Edge Wrapping.
-    if (mFlakeY[index] - mFlakeRadiusY >= 1.0f) {
+    if (mFlakeY[index] - mFlakeRadiusY[index] >= 1.0f) {
         updateStormItem(index, false);
     }
 
     // Horizontal Screen Wrap.
-    if (mFlakeX[index] + mFlakeRadiusX <= -1.0f) {
-        mFlakeX[index] = 1.0f + mFlakeRadiusX;
-    } else if (mFlakeX[index] - mFlakeRadiusX >= 1.0f) {
-        mFlakeX[index] = -1.0f - mFlakeRadiusX;
+    if (mFlakeX[index] + mFlakeRadiusX[index] <= -1.0f) {
+        mFlakeX[index] = 1.0f + mFlakeRadiusX[index];
+    } else if (mFlakeX[index] - mFlakeRadiusX[index] >= 1.0f) {
+        mFlakeX[index] = -1.0f - mFlakeRadiusX[index];
     }
 }
 
