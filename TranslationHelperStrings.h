@@ -654,6 +654,67 @@ const QStringList TRANSLATION_SET_53 = {
     "Ваш оконный менеджер"
 };
 
+// AboutConfig Wind status.
+const QStringList WIND_STATUS_INITIALIZED_SET = {
+    "Initialized",
+    "Initialisiert",
+    "Inicializado",
+    "Initialisé",
+    "Inizializzato",
+    "初期化済み",
+    "Geïnitialiseerd",
+    "Inicializado",
+    "Инициализировано"
+};
+
+const QStringList WIND_STATUS_BLOWING_MORE_SET = {
+    "Blowing more",
+    "Mehr blasen",
+    "Soplando más",
+    "Souffler plus",
+    "Soffiare di più",
+    "もっと吹いて",
+    "Meer blazen",
+    "Soprando mais",
+    "дует больше"
+};
+
+const QStringList WIND_STATUS_CALM_SET = {
+    "Calm",
+    "Ruhig",
+    "Calma",
+    "Calme",
+    "Calma",
+    "落ち着いた",
+    "Kalm",
+    "Calma",
+    "Спокойствие"
+};
+
+const QStringList WIND_STATUS_CALMING_SET = {
+    "Calming",
+    "Beruhigend",
+    "Calmante",
+    "Calmant",
+    "Calmante",
+    "心を落ち着かせる",
+    "Kalmerend",
+    "Calmante",
+    "Успокаивающий"
+};
+
+const QStringList WIND_STATUS_BLOWING_SET = {
+    "Blowing",
+    "Blasen",
+    "Soplo",
+    "Souffler",
+    "Soffiando",
+    "吹く",
+    "Blazen",
+    "Sopro",
+    "дует"
+};
+
 /**
  * Manually added strings are here.
  */
@@ -1005,7 +1066,12 @@ const vector<QStringList> ALL_TRANSLATIONS = {
     TRANSLATION_SET_4,
     TRANSLATION_SET_5,
     TRANSLATION_SET_6,
+
     WIND_STRENGTH_SET, WIND_LENGTH_SET, WIND_BURST_LENGTH_SET,
+    WIND_STATUS_INITIALIZED_SET, WIND_STATUS_BLOWING_MORE_SET,
+    WIND_STATUS_CALM_SET, WIND_STATUS_CALMING_SET,
+    WIND_STATUS_BLOWING_SET,
+
     TRANSLATION_SET_7,
     TRANSLATION_SET_8,
     TRANSLATION_SET_9,

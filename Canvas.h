@@ -55,20 +55,6 @@ class Canvas {
          */
         bool drawCanvas();
 
-        /**
-         * Sets whether the storm is enabled.
-         */
-        void setStormEnabled(const bool enabled) {
-            mStormEnabled = enabled;
-        }
-
-        /**
-         * Sets whether the storm is visible on the current desktop.
-         */
-        void setDesktopVisible(const bool visible) {
-            mDesktopVisible = visible;
-        }
-
     private:
 
         /**
@@ -125,18 +111,12 @@ class Canvas {
         // Storm canvas.
         bool mInitialized{false};
 
-        bool mStormEnabled = true;
-        bool mDesktopVisible = true;
-
         unsigned mCanvasWidth = -1;
         unsigned mCanvasHeight = -1;
 
         array<XRenderColor, 4> mFlakeColors;
 
         int mStormItemCount = -1;
-
-        float mWindowCornerWidth{0.0f};
-        float mWindowCornerHeight{0.0f};
 
         // Assuming ~60 FPS (FRAME_TIME ≈ 0.0166s).
         // Emulate STARTNEW_WIND_THREAD_TIME (every 1.0s).
@@ -152,6 +132,8 @@ class Canvas {
         const float MAX_WIND_VELOCITY = 500.0f;
         const float WHIRL_VELOCITY_FACTOR = 1.5f;
         double mWhirlVelocity = 0.0;
+
+        QString mWindStatus;
         float mWindVelocity = 0.0f;
 
         double mUpdateWindVelocityTimer = 0.0;

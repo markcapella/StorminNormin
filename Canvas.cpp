@@ -48,11 +48,6 @@ Canvas::initCanvas() {
     mStormItemCount = (float) mSettingsHelper->getIntSetting(
         SettingsHelper::SNOW_FLAKES_COUNT);
 
-    mWindowCornerWidth = 2.0f * (Button::BUTTON_WIDTH /
-        static_cast<float>(mCanvasWidth));
-    mWindowCornerHeight = 2.0f * (Button::BUTTON_WIDTH /
-        static_cast<float>(mCanvasHeight));
-
     try {
         // Vulkan Instance.
         VkApplicationInfo appInfo{};
@@ -648,10 +643,8 @@ Canvas::drawCanvas() {
         }
     }
 
-    // Update storm physics while enabled.
-    if (mStormEnabled) {
-        updateStormPhysics();
-    }
+    // Update storm physics.
+    updateStormPhysics();
 
     // Render frame, after wait for timeout value of 5 seconds.
     const unsigned long long FENCE_TIMEOUT_NS = 5'000'000'000ULL;
@@ -736,8 +729,16 @@ Canvas::drawCanvas() {
     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
     colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
 
+    // Background Colors.
+    const int VISIBLE_DESKTOP = mXHelper->getVisibleDesktop();
+    const int PREFERRED_DESKTOP = mSettingsHelper->
+        getIntSetting(SettingsHelper::PREFERRED_DESKTOP);
+    const bool IS_DESKTOP_VISIBLE = (VISIBLE_DESKTOP == -1) ||
+        (PREFERRED_DESKTOP == -1) ||
+        (VISIBLE_DESKTOP == PREFERRED_DESKTOP);
+
     XRenderColor blendedBackgroundColor{};
-    if (mDesktopVisible) {
+    if (IS_DESKTOP_VISIBLE) {
         const XRenderColor BACKGROUND_COLOR = mSettingsHelper->
             getColorSetting(SettingsHelper::BACKGROUND_COLOR);
         const int BACKGROUND_OPACITY = mSettingsHelper->
@@ -761,11 +762,12 @@ Canvas::drawCanvas() {
     renderingInfo.pColorAttachments = &colorAttachment;
 
     vkCmdBeginRendering(mCommandBuffer, &renderingInfo);
+
     vkCmdBindPipeline(mCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
         mGraphicsPipeline);
 
-    // Draw storm items only when enabled and on the preferred desktop.
-    if (mStormEnabled && mDesktopVisible) {
+    // Draw storm items only on the preferred desktop.
+    if (IS_DESKTOP_VISIBLE) {
         for (int i = 0; i < mStormItemCount; i++) {
             PushConstants constants{
                 mFlakeX[i], mFlakeY[i],
@@ -784,6 +786,7 @@ Canvas::drawCanvas() {
         }
     }
 
+    // End rendering.
     vkCmdEndRendering(mCommandBuffer);
 
     barrier.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
@@ -961,7 +964,8 @@ Canvas::updateWindGustDirAndDur(double currentTimeSeconds) {
         mPrevWindTimeInited = true;
         mPrevWindTime = currentTimeSeconds;
         if (mAboutDialog) {
-            mAboutDialog->setWindStatus("Initialized.");
+            mWindStatus = "Initialized";
+            mAboutDialog->setWindStatus(mWindStatus, mWindVelocity);
         }
         return;
     }
@@ -1024,21 +1028,24 @@ Canvas::updateWindGustVelocity() {
 
     // Update AboutConfig wind velocity & status.
     if (mAboutDialog) {
-        mAboutDialog->setWindVelocity(mWindVelocity);
         if (mWindBlowing) {
-            mAboutDialog->setWindStatus("Blowing more");
+            mWindStatus = "Blowing more";
+            mAboutDialog->setWindStatus(mWindStatus, mWindVelocity);
             return;
         }
         const float END_WIND_SPEED = std::abs(mWindVelocity);
         if (END_WIND_SPEED == 0.0f) {
-            mAboutDialog->setWindStatus("Calm.");
+            mWindStatus = "Calm";
+            mAboutDialog->setWindStatus(mWindStatus, mWindVelocity);
             return;
         }
         if (END_WIND_SPEED < START_WIND_SPEED) {
-            mAboutDialog->setWindStatus("Calming.");
+            mWindStatus = "Calming";
+            mAboutDialog->setWindStatus(mWindStatus, mWindVelocity);
             return;
         }
-        mAboutDialog->setWindStatus("Blowing.");
+        mWindStatus = "Blowing";
+        mAboutDialog->setWindStatus(mWindStatus, mWindVelocity);
     }
 }
 

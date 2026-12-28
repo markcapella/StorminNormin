@@ -213,15 +213,6 @@ AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
     mWindStatusLabel->setFont(windStatusFont);
     mainLayout->addWidget(mWindStatusLabel);
 
-    // Add wind speed & direction debug line.
-    mWindVelocityLabel = new QLabel(this);
-    mWindVelocityLabel->setAlignment(Qt::AlignCenter);
-    mWindVelocityLabel->setWordWrap(true);
-    QFont mWindVelocityFont = mWindVelocityLabel->font();
-    mWindVelocityFont.setPointSize(FONT_BASE_SIZE + 1);
-    mWindVelocityLabel->setFont(mWindVelocityFont);
-    mainLayout->addWidget(mWindVelocityLabel);
-
     mainLayout->addSpacing(20);
 
     // Create Ok / Cancel ButtonBoxBox with a Repo button.
@@ -257,6 +248,26 @@ AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
 
     mainLayout->addWidget(buttonBox);
     mAboutDialog = this;
+}
+
+/**
+ * Setters for wind status & velocity.
+ */
+void
+AboutDialog::setWindStatus(const QString status, const float velocity) {
+    const QString WIND_VELOCITY = QString::number(std::abs(
+        velocity), 'f', 1);
+
+    const QString WIND_VELOCITY_LABEL = (velocity > 0.0f) ?
+        WIND_VELOCITY + "→" : (velocity < 0.0f) ?
+            "←" + WIND_VELOCITY : " " + WIND_VELOCITY;
+
+    const QString WIND_STATUS_LABEL = WIND_VELOCITY_LABEL +
+        " " + I18N(status) + ".";
+
+    if (mWindStatusLabel->text() != WIND_STATUS_LABEL) {
+        mWindStatusLabel->setText(WIND_STATUS_LABEL);
+    }
 }
 
 /**

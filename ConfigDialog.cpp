@@ -332,7 +332,6 @@ ConfigDialog::loadConfigDialog() {
         const QString THIS_KEY = THIS_SETTING.name;
         const SettingsHelper::SettingsPropertyType THIS_VALUETYPE =
             THIS_SETTING.valueType;
-        const QString THIS_DEFAULT_VALUE = THIS_SETTING.initialValue;
 
         // Ignore Divider lines.
         if (THIS_VALUETYPE == SettingsHelper::SettingsHelper::DIVIDER_VALUETYPE) {
@@ -345,7 +344,7 @@ ConfigDialog::loadConfigDialog() {
                 (getFieldRoleWidgetFromFormRow(row));
             if (checkboxWidget) {
                 const QString VALUE = mSettingsHelper->getQSettings()->
-                    value(THIS_KEY, THIS_DEFAULT_VALUE).toString();
+                    value(THIS_KEY, THIS_SETTING.initialValue).toString();
                 checkboxWidget->setCheckState(VALUE == "true" ?
                     Qt::Checked : Qt::Unchecked );
             }
@@ -374,7 +373,7 @@ ConfigDialog::loadConfigDialog() {
                 (getFieldRoleWidgetFromFormRow(row));
             if (colorButtonWidget) {
                 const QString VALUE = mSettingsHelper->getQSettings()->
-                    value(THIS_KEY, THIS_DEFAULT_VALUE).toString();
+                    value(THIS_KEY, THIS_SETTING.initialValue).toString();
                 colorButtonWidget->setButtonColor(QColor(VALUE));
             }
             continue;
@@ -405,71 +404,82 @@ ConfigDialog::loadConfigDialog() {
  */
 void
 ConfigDialog::loadConfigDialogWithDefaults() {
+    mSettingChanges.fill(false);
+    mApplyButton->setEnabled(false);
 
     for (int row = 0; row < SettingsHelper::PROPERTIES.size(); row++) {
-        const SettingsHelper::SettingsProperty THIS_SETTING =
-            SettingsHelper::PROPERTIES[row];
-
-        const QString THIS_KEY = THIS_SETTING.name;
-        const SettingsHelper::SettingsPropertyType THIS_VALUETYPE =
-            THIS_SETTING.valueType;
-        const QString THIS_DEFAULT_VALUE = THIS_SETTING.initialValue;
-
         // Ignore Divider lines.
-        if (THIS_VALUETYPE == SettingsHelper::SettingsHelper::DIVIDER_VALUETYPE) {
+        const SettingsHelper::SettingsProperty S = SettingsHelper::
+            PROPERTIES[row];
+        if (S.valueType == SettingsHelper::DIVIDER_VALUETYPE) {
             continue;
         }
 
         // Get QCheckBox for Booleans.
-        if (THIS_VALUETYPE == SettingsHelper::BOOL_VALUETYPE) {
+        if (S.valueType == SettingsHelper::BOOL_VALUETYPE) {
             QCheckBox* checkboxWidget = qobject_cast<QCheckBox*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (checkboxWidget) {
-                checkboxWidget->setCheckState(
-                    THIS_DEFAULT_VALUE == "true" ?
-                        Qt::Checked : Qt::Unchecked);
+                const bool DEFAULT_VALUE = (S.initialValue == "true");
+                const bool CURRENT_VALUE = (mSettingsHelper->
+                    getQSettings()->value(S.name, S.initialValue).
+                        toString() == "true");
+                checkboxWidget->setCheckState(DEFAULT_VALUE ?
+                    Qt::Checked : Qt::Unchecked);
+                mSettingChanges[row] = (DEFAULT_VALUE != CURRENT_VALUE);
             }
             continue;
         }
 
         // Get QSliders.
-        if (THIS_VALUETYPE == SettingsHelper::SLIDER_VALUETYPE) {
+        if (S.valueType == SettingsHelper::SLIDER_VALUETYPE) {
             QSlider* sliderEditWidget = qobject_cast<QSlider*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (sliderEditWidget) {
-                sliderEditWidget->setSliderPosition(
-                    THIS_DEFAULT_VALUE.toInt());
+                const int DEFAULT_VALUE = S.initialValue.toInt();
+                const int CURRENT_VALUE = mSettingsHelper->
+                    getIntSetting(S.name);
+                sliderEditWidget->setSliderPosition(DEFAULT_VALUE);
+                mSettingChanges[row] = (DEFAULT_VALUE != CURRENT_VALUE);
             }
             continue;
         }
 
         // Get QColorButton for Colors.
-        if (THIS_VALUETYPE == SettingsHelper::COLOR_VALUETYPE) {
+        if (S.valueType == SettingsHelper::COLOR_VALUETYPE) {
             ColorButton* colorButtonWidget = qobject_cast<ColorButton*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (colorButtonWidget) {
-                colorButtonWidget->setButtonColor(
-                    QColor(THIS_DEFAULT_VALUE));
+                const QColor DEFAULT_COLOR(S.initialValue);
+                const QColor CURRENT_COLOR(mSettingsHelper->
+                    getQSettings()->value(S.name, S.initialValue).
+                        toString());
+                colorButtonWidget->setButtonColor(DEFAULT_COLOR);
+                mSettingChanges[row] = (DEFAULT_COLOR != CURRENT_COLOR);
             }
             continue;
         }
 
         // Get QComboBox for Language.
-        if (THIS_VALUETYPE == SettingsHelper::COMBOBOX_VALUETYPE &&
-            THIS_KEY == SettingsHelper::APP_LANGUAGE) {
+        if (S.valueType == SettingsHelper::COMBOBOX_VALUETYPE &&
+            S.name == SettingsHelper::APP_LANGUAGE) {
             QComboBox* langComboWidget = qobject_cast<QComboBox*>
                 (getFieldRoleWidgetFromFormRow(row));
             if (langComboWidget) {
+                const QString DEFAULT_VALUE = S.initialValue;
+                const QString CURRENT_VALUE = mSettingsHelper->
+                    getStringSetting(S.name);
                 const int LANG_INDEX = ALL_LANGUAGES.indexOf(
-                    THIS_DEFAULT_VALUE);
+                    DEFAULT_VALUE);
                 langComboWidget->setCurrentIndex(LANG_INDEX);
+                mSettingChanges[row] = (DEFAULT_VALUE != CURRENT_VALUE);
             }
             continue;
         }
     }
 
-    mSettingChanges.fill(true);
-    mApplyButton->setEnabled(true);
+    // Update Apply button after widget signals have fired.
+    mApplyButton->setEnabled(mSettingChanges.contains(true));
 }
 
 /**

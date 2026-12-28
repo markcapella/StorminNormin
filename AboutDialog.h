@@ -29,28 +29,7 @@ class AboutDialog : public QDialog {
         /**
          * Setters for wind status & velocity.
          */
-        void setWindStatus(const QString status) {
-            const QString STATUS_LABEL = "Wind status : " + status;
-            if (mWindStatusLabel->text() != STATUS_LABEL) {
-                mWindStatusLabel->setText(STATUS_LABEL);
-            }
-        }
-
-        void setWindVelocity(const float velocity) {
-            QString windVelocity = QString::number(std::abs(velocity),
-                'f', 1);
-            if (velocity > 0.0f) {
-                windVelocity.prepend("→");
-            } else if (velocity < 0.0f) {
-                windVelocity.prepend("←");
-            } else windVelocity.prepend(" ");
-
-            const QString VELOCITY_LABEL = "Wind dir & vel : " +
-                windVelocity;
-            if (mWindVelocityLabel->text() != VELOCITY_LABEL) {
-                mWindVelocityLabel->setText(VELOCITY_LABEL);
-            }
-        }
+        void setWindStatus(const QString status, const float velocity);
 
     protected:
         /**
@@ -66,7 +45,5 @@ class AboutDialog : public QDialog {
         /**
          * Members.
          */
-
         QLabel* mWindStatusLabel = nullptr;
-        QLabel* mWindVelocityLabel = nullptr;
 };
