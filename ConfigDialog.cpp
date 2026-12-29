@@ -79,6 +79,10 @@ ConfigDialog::ConfigDialog(QWidget* parent) : QDialog(parent) {
     mApplyButton = new QPushButton(I18N("Apply"), this);
     mCancelButton = new QPushButton(I18N("Cancel"), this);
 
+    // Set button initial states.
+    mResetButton->setEnabled(false);
+    mApplyButton->setEnabled(false);
+
     // Ensure nothing defaults to having focus.
     mResetButton->setAutoDefault(false);
     mAboutButton->setAutoDefault(false);
@@ -334,7 +338,7 @@ ConfigDialog::loadConfigDialog() {
             THIS_SETTING.valueType;
 
         // Ignore Divider lines.
-        if (THIS_VALUETYPE == SettingsHelper::SettingsHelper::DIVIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::DIVIDER_VALUETYPE) {
             continue;
         }
 
@@ -394,9 +398,9 @@ ConfigDialog::loadConfigDialog() {
         }
     }
 
-    // Init Apply button after load.
-    mSettingChanges.fill(false);
-    mApplyButton->setEnabled(false);
+    // Update button states after loading settings.
+    updateApplyButtonState();
+    updateResetButtonState();
 }
 
 /**
@@ -478,8 +482,8 @@ ConfigDialog::loadConfigDialogWithDefaults() {
         }
     }
 
-    // Update Apply button after widget signals have fired.
-    mApplyButton->setEnabled(mSettingChanges.contains(true));
+    // Update button states after restoring defaults.
+    updateApplyButtonState();
 }
 
 /**
@@ -514,10 +518,7 @@ ConfigDialog::updateConfigDialog() {
                     mSettingsHelper->SettingsHelper::PREFERRED_DESKTOP);
                 if (SLIDER_CURRENT != VALUE_CURRENT) {
                     sliderEditWidget->setSliderPosition(VALUE_CURRENT);
-                    mSettingChanges[row] = false;
-                    const bool APPLY_BUTTON_ENABLED =
-                        mSettingChanges.contains(true);
-                    mApplyButton->setEnabled(APPLY_BUTTON_ENABLED);
+                    updateApplyButtonState();
                 }
             }
         }
@@ -541,7 +542,7 @@ ConfigDialog::createConfigDialog() {
         const QString I18N_DISPLAY_KEY = I18N(THIS_KEY);
 
         // Get QLineEdit for Divider lines.
-        if (THIS_VALUETYPE == SettingsHelper::SettingsHelper::DIVIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::DIVIDER_VALUETYPE) {
             QLabel* dividerWidget = new QLabel(this);
             dividerWidget->setObjectName(THIS_KEY);
             const int SLIDER_HEIGHT_VALUE = mSettingsHelper->
@@ -558,8 +559,7 @@ ConfigDialog::createConfigDialog() {
             addFormRow(row, I18N_DISPLAY_KEY, checkboxWidget);
             connect(checkboxWidget, &QCheckBox::toggled,
                 this, [this, row] (bool checked) {
-                mSettingChanges[row] = true;
-                mApplyButton->setEnabled(true);
+                updateApplyButtonState();
             });
             QLabel* HINT_LABEL = qobject_cast<QLabel*>
                 (getLabelWidgetFromFormRow(checkboxWidget, row));
@@ -578,8 +578,7 @@ ConfigDialog::createConfigDialog() {
             addFormRow(row, I18N_DISPLAY_KEY, colorButtonWidget);
             connect(colorButtonWidget, &ColorButton::colorChanged,
                 this, [this, row] (const QColor &color) {
-                mSettingChanges[row] = true;
-                mApplyButton->setEnabled(true);
+                updateApplyButtonState();
             });
             QLabel* HINT_LABEL = qobject_cast<QLabel*>
                 (getLabelWidgetFromFormRow(colorButtonWidget, row));
@@ -607,8 +606,7 @@ ConfigDialog::createConfigDialog() {
                         " " + I18N_TIME;
                     QToolTip::showText(QCursor::pos(), TOOLTIP_TEXT,
                         sliderEditWidget);
-                    mSettingChanges[row] = true;
-                    mApplyButton->setEnabled(true);
+                    updateApplyButtonState();
                 });
                 QLabel* HINT_LABEL = qobject_cast<QLabel*>
                     (getLabelWidgetFromFormRow(sliderEditWidget, row));
@@ -640,8 +638,7 @@ ConfigDialog::createConfigDialog() {
                         QString::number(value + 1);
                     QToolTip::showText(GLOBAL_POSITION, TOOLTIP_TEXT,
                         sliderEditWidget);
-                    mSettingChanges[row] = true;
-                    mApplyButton->setEnabled(true);
+                    updateApplyButtonState();
                 });
                 QLabel* HINT_LABEL = qobject_cast<QLabel*>
                     (getLabelWidgetFromFormRow(sliderEditWidget, row));
@@ -660,8 +657,7 @@ ConfigDialog::createConfigDialog() {
                     const QString TOOLTIP_TEXT = QString::number(value);
                     QToolTip::showText(QCursor::pos(), TOOLTIP_TEXT,
                         sliderEditWidget);
-                    mSettingChanges[row] = true;
-                    mApplyButton->setEnabled(true);
+                    updateApplyButtonState();
                 });
                 QLabel* HINT_LABEL = qobject_cast<QLabel*>
                     (getLabelWidgetFromFormRow(sliderEditWidget, row));
@@ -684,8 +680,7 @@ ConfigDialog::createConfigDialog() {
                         " " + I18N_TIME;
                     QToolTip::showText(QCursor::pos(), TOOLTIP_TEXT,
                         sliderEditWidget);
-                    mSettingChanges[row] = true;
-                    mApplyButton->setEnabled(true);
+                    updateApplyButtonState();
                 });
                 QLabel* HINT_LABEL = qobject_cast<QLabel*>
                     (getLabelWidgetFromFormRow(sliderEditWidget, row));
@@ -706,8 +701,7 @@ ConfigDialog::createConfigDialog() {
                         QString::number(VALUE_PCT) + "%";
                     QToolTip::showText(QCursor::pos(), TOOLTIP_TEXT,
                         sliderEditWidget);
-                    mSettingChanges[row] = true;
-                    mApplyButton->setEnabled(true);
+                    updateApplyButtonState();
                 });
                 QLabel* HINT_LABEL = qobject_cast<QLabel*>
                     (getLabelWidgetFromFormRow(sliderEditWidget, row));
@@ -727,8 +721,7 @@ ConfigDialog::createConfigDialog() {
                         " " + I18N("flakes");
                     QToolTip::showText(QCursor::pos(), TOOLTIP_TEXT,
                         sliderEditWidget);
-                    mSettingChanges[row] = true;
-                    mApplyButton->setEnabled(true);
+                    updateApplyButtonState();
                 });
                 QLabel* HINT_LABEL = qobject_cast<QLabel*>
                     (getLabelWidgetFromFormRow(sliderEditWidget, row));
@@ -748,8 +741,7 @@ ConfigDialog::createConfigDialog() {
                         " " + I18N("pixels");
                     QToolTip::showText(QCursor::pos(), TOOLTIP_TEXT,
                         sliderEditWidget);
-                    mSettingChanges[row] = true;
-                    mApplyButton->setEnabled(true);
+                    updateApplyButtonState();
                 });
                 QLabel* HINT_LABEL = qobject_cast<QLabel*>
                     (getLabelWidgetFromFormRow(sliderEditWidget, row));
@@ -774,8 +766,7 @@ ConfigDialog::createConfigDialog() {
             addFormRow(row, I18N_DISPLAY_KEY, langComboWidget);
             connect(langComboWidget, &QComboBox::currentIndexChanged,
                 this, [this, row] (int index) {
-                mSettingChanges[row] = true;
-                mApplyButton->setEnabled(true);
+                updateApplyButtonState();
             });
             QLabel* HINT_LABEL = qobject_cast<QLabel*>
                 (getLabelWidgetFromFormRow(langComboWidget, row));
@@ -786,6 +777,116 @@ ConfigDialog::createConfigDialog() {
             continue;
         }
     }
+}
+
+/**
+ * Update Reset button enabled state.
+ */
+void
+ConfigDialog::updateResetButtonState() {
+
+    bool resetButtonEnabled = false;
+
+    for (int row = 0; row < SettingsHelper::PROPERTIES.size(); row++) {
+        const SettingsHelper::SettingsProperty S =
+            SettingsHelper::PROPERTIES[row];
+        if (S.valueType == SettingsHelper::DIVIDER_VALUETYPE) {
+            continue;
+        }
+
+        const QString SAVED_VALUE = mSettingsHelper->getQSettings()->
+            value(S.name, S.initialValue).toString();
+
+        if (S.valueType == SettingsHelper::BOOL_VALUETYPE) {
+            if ((SAVED_VALUE == "true") != (S.initialValue == "true")) {
+                resetButtonEnabled = true;
+                break;
+            }
+        }
+        if (S.valueType == SettingsHelper::SLIDER_VALUETYPE) {
+            if (SAVED_VALUE.toInt() != S.initialValue.toInt()) {
+                resetButtonEnabled = true;
+                break;
+            }
+        }
+        if (S.valueType == SettingsHelper::COLOR_VALUETYPE) {
+            if (QColor(SAVED_VALUE) != QColor(S.initialValue)) {
+                resetButtonEnabled = true;
+                break;
+            }
+        }
+        if (S.valueType == SettingsHelper::COMBOBOX_VALUETYPE &&
+            S.name == SettingsHelper::APP_LANGUAGE) {
+            if (SAVED_VALUE != S.initialValue) {
+                resetButtonEnabled = true;
+                break;
+            }
+        }
+    }
+
+    mResetButton->setEnabled(resetButtonEnabled);
+}
+
+/**
+ * Update Apply button enabled state.
+ */
+void
+ConfigDialog::updateApplyButtonState() {
+
+    mSettingChanges.fill(false);
+
+    for (int row = 0; row < SettingsHelper::PROPERTIES.size(); row++) {
+        const SettingsHelper::SettingsProperty S =
+            SettingsHelper::PROPERTIES[row];
+        if (S.valueType == SettingsHelper::DIVIDER_VALUETYPE) {
+            continue;
+        }
+
+        if (S.valueType == SettingsHelper::BOOL_VALUETYPE) {
+            QCheckBox* widget = qobject_cast<QCheckBox*>(
+                getFieldRoleWidgetFromFormRow(row));
+            if (widget) {
+                const bool SAVED_VALUE = mSettingsHelper->
+                    getQSettings()->value(S.name, S.initialValue).
+                        toString() == "true";
+                mSettingChanges[row] = (widget->isChecked() !=
+                    SAVED_VALUE);
+            }
+        }
+        if (S.valueType == SettingsHelper::SLIDER_VALUETYPE) {
+            QSlider* widget = qobject_cast<QSlider*>(
+                getFieldRoleWidgetFromFormRow(row));
+            if (widget) {
+                const int SAVED_VALUE = mSettingsHelper->
+                    getIntSetting(S.name);
+                mSettingChanges[row] = (widget->value() != SAVED_VALUE);
+            }
+        }
+        if (S.valueType == SettingsHelper::COLOR_VALUETYPE) {
+            ColorButton* widget = qobject_cast<ColorButton*>(
+                getFieldRoleWidgetFromFormRow(row));
+            if (widget) {
+                const QColor SAVED_COLOR(mSettingsHelper->
+                    getQSettings()->value(S.name, S.initialValue).
+                        toString());
+                mSettingChanges[row] = (widget->getButtonColor() !=
+                    SAVED_COLOR);
+            }
+        }
+        if (S.valueType == SettingsHelper::COMBOBOX_VALUETYPE &&
+            S.name == SettingsHelper::APP_LANGUAGE) {
+            QComboBox* widget = qobject_cast<QComboBox*>(
+                getFieldRoleWidgetFromFormRow(row));
+            if (widget) {
+                const QString SAVED_VALUE = mSettingsHelper->
+                    getStringSetting(S.name);
+                mSettingChanges[row] = (widget->currentText() !=
+                    SAVED_VALUE);
+            }
+        }
+    }
+
+    mApplyButton->setEnabled(mSettingChanges.contains(true));
 }
 
 /**
@@ -816,7 +917,7 @@ ConfigDialog::acceptConfigDialog() {
             THIS_SETTING.valueType;
 
         // Ignore Divider lines.
-        if (THIS_VALUETYPE == SettingsHelper::SettingsHelper::DIVIDER_VALUETYPE) {
+        if (THIS_VALUETYPE == SettingsHelper::DIVIDER_VALUETYPE) {
             continue;
         }
 
@@ -910,6 +1011,7 @@ ConfigDialog::acceptConfigDialog() {
     // Done.
     mSettingChanges.fill(false);
     mApplyButton->setEnabled(false);
+    updateResetButtonState();
 }
 
 /**
