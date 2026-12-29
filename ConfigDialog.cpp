@@ -1030,6 +1030,9 @@ ConfigDialog::setDialogIcons() {
         getBoolSetting(SettingsHelper::SHOW_ICONS_ON_BUTTONS);
 
     if (SHOULD_DISPLAY_ICONS) {
+        mTabWidget->setTabIcon(0, QIcon::fromTheme("StorminNormin-frostedflakes"));
+        mTabWidget->setTabIcon(1, QIcon::fromTheme("StorminNormin-background"));
+        mTabWidget->setTabIcon(2, QIcon::fromTheme("StorminNormin-advanced"));
         mResetButton->setIcon(QIcon::fromTheme("edit-undo"));
         mAboutButton->setIcon(QIcon::fromTheme("help-about"));
         mOkButton->setIcon(QIcon::fromTheme("dialog-ok"));
@@ -1037,6 +1040,10 @@ ConfigDialog::setDialogIcons() {
         mCancelButton->setIcon(QIcon::fromTheme("dialog-cancel"));
         return;
     }
+
+    mTabWidget->setTabIcon(0, QIcon());
+    mTabWidget->setTabIcon(1, QIcon());
+    mTabWidget->setTabIcon(2, QIcon());
 
     mResetButton->setIcon(QIcon());
     mAboutButton->setIcon(QIcon());

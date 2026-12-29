@@ -15,7 +15,7 @@ set(APP_DESC "A falling drifting stormy field that")
 set(APP_DESC "${APP_DESC} mesmerizes on your desktop.")
 
 set(APP_VERSION "26.12.29")
-set(APP_VERSION_MINOR "01")
+set(APP_VERSION_MINOR "02")
 
 set(APP_AUTHOR "Mark James Capella")
 set(ORG_NAME "skyrmion.inc")
@@ -203,16 +203,8 @@ install(TARGETS ${WIDGET_PROJECT} DESTINATION bin)
 ##
 # Install App & Button icons.
 #
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${APP_NAME}.png"
-    DESTINATION "${ICON_PATH}"
-        RENAME ${APP_NAME}.png)
-
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${APP_NAME}-pinIn.png"
-    DESTINATION "${ICON_PATH}"
-        RENAME ${APP_NAME}-pinIn.png)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${APP_NAME}-pinOut.png"
-    DESTINATION "${ICON_PATH}"
-        RENAME ${APP_NAME}-pinOut.png)
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/icons/"
+    DESTINATION "${ICON_PATH}")
 
 ##
 # Install .desktop.

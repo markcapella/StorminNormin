@@ -89,170 +89,22 @@ class SettingsHelper {
         // Settings property struct.
         struct SettingsProperty {
             QString tabname = "";
+
             QString name = "";
             QString hint = "";
+            bool sectionNameDecorations = false;
+
             SettingsPropertyType valueType = NONE_VALUETYPE;
             QString initialValue = "";
             int rangeMinimum = numeric_limits<int>::min();
             int rangeMaximum = numeric_limits<int>::max();
         };
 
+        // App settings property configurables. Entries determine
+        // order of appearance in Dialog.
+        static const vector<SettingsProperty> PROPERTIES;
+
         // App configurables. Entries determine order of
-        // appearance in Dialog.
-        static inline const vector<SettingsProperty> PROPERTIES = {
-
-            // Snow Flakes Tab.
-
-            { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_SIZE,
-              .hint = SNOW_FLAKES_SIZE_HINT,
-              .valueType = SLIDER_VALUETYPE, .initialValue = "15",
-              .rangeMinimum = 10, .rangeMaximum = 80
-            },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COUNT,
-              .hint = SNOW_FLAKES_COUNT_HINT,
-              .valueType = SLIDER_VALUETYPE, .initialValue = "250",
-              .rangeMinimum = 25, .rangeMaximum = 1000
-            },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = "d0", .hint = "",
-              .valueType = DIVIDER_VALUETYPE, .initialValue = "5",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-
-            { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COLOR_ONE,
-              .hint = SNOW_FLAKES_COLOR_ONE_HINT,
-              .valueType = COLOR_VALUETYPE, .initialValue = "#fff9d7",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COLOR_TWO,
-              .hint = SNOW_FLAKES_COLOR_TWO_HINT,
-              .valueType = COLOR_VALUETYPE, .initialValue = "#FFBF00",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COLOR_THREE,
-              .hint = SNOW_FLAKES_COLOR_THREE_HINT,
-              .valueType = COLOR_VALUETYPE, .initialValue = "#ff7b08",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COLOR_FOUR,
-              .hint = SNOW_FLAKES_COLOR_FOUR_HINT,
-              .valueType = COLOR_VALUETYPE, .initialValue = "#ff1170",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-
-            // Storm Attributes Tab.
-
-            { .tabname = STORM_TABNAME, .name = WIND_STRENGTH,
-              .hint = WIND_STRENGTH_HINT,
-              .valueType = SLIDER_VALUETYPE, .initialValue = "100",
-              .rangeMinimum = 0, .rangeMaximum = 300
-            },
-            { .tabname = STORM_TABNAME, .name = WIND_LENGTH,
-              .hint = WIND_LENGTH_HINT,
-              .valueType = SLIDER_VALUETYPE, .initialValue = "30",
-              .rangeMinimum = 3, .rangeMaximum = 50
-            },
-            { .tabname = STORM_TABNAME, .name = WIND_BURST_LENGTH,
-              .hint = WIND_BURST_LENGTH_HINT,
-              .valueType = SLIDER_VALUETYPE, .initialValue = "5",
-              .rangeMinimum = 5, .rangeMaximum = 10
-            },
-            { .tabname = STORM_TABNAME, .name = "d2", .hint = "",
-              .valueType = DIVIDER_VALUETYPE, .initialValue = "5",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = STORM_TABNAME, .name = BACKGROUND_COLOR,
-              .hint = BACKGROUND_COLOR_HINT,
-              .valueType = COLOR_VALUETYPE, .initialValue = "#0055ff",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = STORM_TABNAME, .name = BACKGROUND_OPACITY,
-              .hint = BACKGROUND_OPACITY_HINT,
-              .valueType = SLIDER_VALUETYPE, .initialValue = "50",
-              .rangeMinimum = 0, .rangeMaximum = 255
-            },
-
-            // Advanced Widget Tab.
-
-            { .tabname = ADVANCED_TABNAME, .name = APP_LANGUAGE,
-              .hint = APP_LANGUAGE_HINT,
-              .valueType = COMBOBOX_VALUETYPE, .initialValue = "en",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = ADVANCED_TABNAME, .name = "d4", .hint = "",
-              .valueType = DIVIDER_VALUETYPE, .initialValue = "5",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-
-            { .tabname = ADVANCED_TABNAME, .name = ON_TOP_INSTEAD,
-              .hint = ON_TOP_INSTEAD_HINT,
-              .valueType = BOOL_VALUETYPE, .initialValue = "true",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = ADVANCED_TABNAME, .name = ALLOW_DESKTOP_DRAG,
-              .hint = ALLOW_DESKTOP_DRAG_HINT,
-              .valueType = BOOL_VALUETYPE, .initialValue = "true",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = ADVANCED_TABNAME, .name = PREFERRED_DESKTOP,
-              .hint = PREFERRED_DESKTOP_HINT,
-              .valueType = SLIDER_VALUETYPE, .initialValue = "-1",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = ADVANCED_TABNAME, .name = DESKTOP_OVERHANG,
-              .hint = DESKTOP_OVERHANG_HINT,
-              .valueType = BOOL_VALUETYPE, .initialValue = "false",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = ADVANCED_TABNAME, .name = "d5", .hint = "",
-              .valueType = DIVIDER_VALUETYPE, .initialValue = "5",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-
-            { .tabname = ADVANCED_TABNAME, .name = AUTOHIDE_CONTROLS,
-              .hint = AUTOHIDE_CONTROLS_HINT,
-              .valueType = BOOL_VALUETYPE, .initialValue = "false",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-            { .tabname = ADVANCED_TABNAME, .name = AUTOHIDE_DELAY,
-              .hint = AUTOHIDE_DELAY_HINT,
-              .valueType = SLIDER_VALUETYPE, .initialValue = "4",
-              .rangeMinimum = 1, .rangeMaximum = 9
-            },
-            { .tabname = ADVANCED_TABNAME, .name = "d6", .hint = "",
-              .valueType = DIVIDER_VALUETYPE, .initialValue = "5",
-              .rangeMinimum = numeric_limits<int>::min(),
-              .rangeMaximum = numeric_limits<int>::max()
-            },
-
-            { .tabname = ADVANCED_TABNAME, .name = SHOW_SETTINGS_HINTS,
-              .hint = SHOW_SETTINGS_HINTS_HINT,
-              .valueType = BOOL_VALUETYPE, .initialValue = "true",
-              .rangeMinimum = std::numeric_limits<int>::min(),
-              .rangeMaximum = std::numeric_limits<int>::max()
-            },
-            { .tabname = ADVANCED_TABNAME, .name = SHOW_ICONS_ON_BUTTONS,
-              .hint = SHOW_ICONS_ON_BUTTONS_HINT,
-              .valueType = BOOL_VALUETYPE, .initialValue = "true",
-              .rangeMinimum = std::numeric_limits<int>::min(),
-              .rangeMaximum = std::numeric_limits<int>::max()
-            }
-        };
-
         SettingsHelper();
         ~SettingsHelper();
 
@@ -384,4 +236,126 @@ class SettingsHelper {
 
         QSettings* mQSettings = nullptr;
 
+};
+
+/**
+ * App settings property configurables. Order of appearance in Dialog.
+ */
+inline const vector<SettingsHelper::SettingsProperty>
+SettingsHelper::PROPERTIES = {
+
+    // Snow Flakes Tab.
+
+    { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_SIZE,
+      .hint = SNOW_FLAKES_SIZE_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "15",
+      .rangeMinimum = 10, .rangeMaximum = 80
+    },
+    { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COUNT,
+      .hint = SNOW_FLAKES_COUNT_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "250",
+      .rangeMinimum = 25, .rangeMaximum = 1000
+    },
+    { .tabname = SNOW_FLAKES_TABNAME, .name = "d0",
+      .valueType = DIVIDER_VALUETYPE, .initialValue = "5"
+    },
+
+    { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COLOR_ONE,
+      .hint = SNOW_FLAKES_COLOR_ONE_HINT,
+      .valueType = COLOR_VALUETYPE, .initialValue = "#fff9d7"
+    },
+    { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COLOR_TWO,
+      .hint = SNOW_FLAKES_COLOR_TWO_HINT,
+      .valueType = COLOR_VALUETYPE, .initialValue = "#FFBF00"
+    },
+    { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COLOR_THREE,
+      .hint = SNOW_FLAKES_COLOR_THREE_HINT,
+      .valueType = COLOR_VALUETYPE, .initialValue = "#ff7b08"
+    },
+    { .tabname = SNOW_FLAKES_TABNAME, .name = SNOW_FLAKES_COLOR_FOUR,
+      .hint = SNOW_FLAKES_COLOR_FOUR_HINT,
+      .valueType = COLOR_VALUETYPE, .initialValue = "#ff1170"
+    },
+
+    // Storm Attributes Tab.
+
+    { .tabname = STORM_TABNAME, .name = WIND_STRENGTH,
+      .hint = WIND_STRENGTH_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "100",
+      .rangeMinimum = 0, .rangeMaximum = 300
+    },
+    { .tabname = STORM_TABNAME, .name = WIND_LENGTH,
+      .hint = WIND_LENGTH_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "30",
+      .rangeMinimum = 3, .rangeMaximum = 50
+    },
+    { .tabname = STORM_TABNAME, .name = WIND_BURST_LENGTH,
+      .hint = WIND_BURST_LENGTH_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "5",
+      .rangeMinimum = 5, .rangeMaximum = 10
+    },
+    { .tabname = STORM_TABNAME, .name = "d2",
+      .valueType = DIVIDER_VALUETYPE, .initialValue = "5"
+    },
+    { .tabname = STORM_TABNAME, .name = BACKGROUND_COLOR,
+      .hint = BACKGROUND_COLOR_HINT,
+      .valueType = COLOR_VALUETYPE, .initialValue = "#0055ff"
+    },
+    { .tabname = STORM_TABNAME, .name = BACKGROUND_OPACITY,
+      .hint = BACKGROUND_OPACITY_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "50",
+      .rangeMinimum = 0, .rangeMaximum = 255
+    },
+
+    // Advanced Widget Tab.
+
+    { .tabname = ADVANCED_TABNAME, .name = APP_LANGUAGE,
+      .hint = APP_LANGUAGE_HINT,
+      .valueType = COMBOBOX_VALUETYPE, .initialValue = "en"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = "d4",
+      .valueType = DIVIDER_VALUETYPE, .initialValue = "5"
+    },
+
+    { .tabname = ADVANCED_TABNAME, .name = ON_TOP_INSTEAD,
+      .hint = ON_TOP_INSTEAD_HINT,
+      .valueType = BOOL_VALUETYPE, .initialValue = "true"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = ALLOW_DESKTOP_DRAG,
+      .hint = ALLOW_DESKTOP_DRAG_HINT,
+      .valueType = BOOL_VALUETYPE, .initialValue = "true"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = PREFERRED_DESKTOP,
+      .hint = PREFERRED_DESKTOP_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "-1"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = DESKTOP_OVERHANG,
+      .hint = DESKTOP_OVERHANG_HINT,
+      .valueType = BOOL_VALUETYPE, .initialValue = "false"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = "d5",
+      .valueType = DIVIDER_VALUETYPE, .initialValue = "5"
+    },
+
+    { .tabname = ADVANCED_TABNAME, .name = AUTOHIDE_CONTROLS,
+      .hint = AUTOHIDE_CONTROLS_HINT,
+      .valueType = BOOL_VALUETYPE, .initialValue = "false"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = AUTOHIDE_DELAY,
+      .hint = AUTOHIDE_DELAY_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "4",
+      .rangeMinimum = 1, .rangeMaximum = 9
+    },
+    { .tabname = ADVANCED_TABNAME, .name = "d6",
+      .valueType = DIVIDER_VALUETYPE, .initialValue = "5"
+    },
+
+    { .tabname = ADVANCED_TABNAME, .name = SHOW_SETTINGS_HINTS,
+      .hint = SHOW_SETTINGS_HINTS_HINT,
+      .valueType = BOOL_VALUETYPE, .initialValue = "true"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = SHOW_ICONS_ON_BUTTONS,
+      .hint = SHOW_ICONS_ON_BUTTONS_HINT,
+      .valueType = BOOL_VALUETYPE, .initialValue = "true"
+    }
 };
