@@ -143,6 +143,11 @@ class ConfigDialog : public QDialog {
         void resizeEvent(QResizeEvent* event) override;
 
         /**
+         * Set or clear Tab & Button icons.
+         */
+        void setDialogIcons();
+
+        /**
          * Show this apps "About" dialog.
          */
         void showAboutDialog();

@@ -90,21 +90,8 @@ ConfigDialog::ConfigDialog(QWidget* parent) : QDialog(parent) {
     mApplyButton->setAutoDefault(false);
     mCancelButton->setAutoDefault(false);
 
-    const bool SHOULD_DISPLAY_ICONS = mSettingsHelper->
-        getBoolSetting(SettingsHelper::SHOW_ICONS_ON_BUTTONS);
-    if (SHOULD_DISPLAY_ICONS) {
-        mResetButton->setIcon(QIcon::fromTheme("edit-undo"));
-        mAboutButton->setIcon(QIcon::fromTheme("help-about"));
-        mOkButton->setIcon(QIcon::fromTheme("dialog-ok"));
-        mApplyButton->setIcon(QIcon::fromTheme("dialog-ok-apply"));
-        mCancelButton->setIcon(QIcon::fromTheme("dialog-cancel"));
-    } else {
-        mResetButton->setIcon(QIcon());
-        mAboutButton->setIcon(QIcon());
-        mOkButton->setIcon(QIcon());
-        mApplyButton->setIcon(QIcon());
-        mCancelButton->setIcon(QIcon());
-    }
+    // Set or clear Tab & Button icons.
+    setDialogIcons();
 
     // Create Buttons Layout, add all buttons.
     mButtonLayout = new QHBoxLayout();
@@ -991,22 +978,8 @@ ConfigDialog::acceptConfigDialog() {
     // Translate controls to new lang for next time.
     translateConfigDialog();
 
-    // Myabe reset icon images.
-    const bool SHOULD_DISPLAY_ICONS = mSettingsHelper->
-        getBoolSetting(SettingsHelper::SHOW_ICONS_ON_BUTTONS);
-    if (SHOULD_DISPLAY_ICONS) {
-        mResetButton->setIcon(QIcon::fromTheme("edit-undo"));
-        mAboutButton->setIcon(QIcon::fromTheme("help-about"));
-        mOkButton->setIcon(QIcon::fromTheme("dialog-ok"));
-        mApplyButton->setIcon(QIcon::fromTheme("dialog-ok-apply"));
-        mCancelButton->setIcon(QIcon::fromTheme("dialog-cancel"));
-    } else {
-        mResetButton->setIcon(QIcon());
-        mAboutButton->setIcon(QIcon());
-        mOkButton->setIcon(QIcon());
-        mApplyButton->setIcon(QIcon());
-        mCancelButton->setIcon(QIcon());
-    }
+    // Set or clear Tab & Button icons.
+    setDialogIcons();
 
     // Done.
     mSettingChanges.fill(false);
@@ -1046,6 +1019,30 @@ ConfigDialog::resizeEvent(QResizeEvent* event) {
     const QSize CONFIG_SIZE = event->size();
     mSettingsHelper->setConfigDialogWidth(CONFIG_SIZE.width());
     mSettingsHelper->setConfigDialogHeight(CONFIG_SIZE.height());
+}
+
+/**
+ * Set or clear Tab & Button icons.
+ */
+void
+ConfigDialog::setDialogIcons() {
+    const bool SHOULD_DISPLAY_ICONS = mSettingsHelper->
+        getBoolSetting(SettingsHelper::SHOW_ICONS_ON_BUTTONS);
+
+    if (SHOULD_DISPLAY_ICONS) {
+        mResetButton->setIcon(QIcon::fromTheme("edit-undo"));
+        mAboutButton->setIcon(QIcon::fromTheme("help-about"));
+        mOkButton->setIcon(QIcon::fromTheme("dialog-ok"));
+        mApplyButton->setIcon(QIcon::fromTheme("dialog-ok-apply"));
+        mCancelButton->setIcon(QIcon::fromTheme("dialog-cancel"));
+        return;
+    }
+
+    mResetButton->setIcon(QIcon());
+    mAboutButton->setIcon(QIcon());
+    mOkButton->setIcon(QIcon());
+    mApplyButton->setIcon(QIcon());
+    mCancelButton->setIcon(QIcon());
 }
 
 /**
