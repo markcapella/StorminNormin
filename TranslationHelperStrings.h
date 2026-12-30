@@ -750,13 +750,6 @@ const QStringList DISPLAY_PIN_ON_HOVER_SET = {
     "Показать PIN при наведении на окно"
 };
 
-const QStringList TRANSLATION_SET_59 = { "Allow Desktop Overhang",
-    "Desktop-Überhang zulassen", "Permitir exceso de escritorio",
-    "Autoriser le surplomb du bureau", "Consenti la sporgenza del desktop",
-    "デスクトップのオーバーハングを許可する", "Bureaubladoverhang toestaan",
-    "Permitir projeção da área de trabalho", "Разрешить выступ рабочего стола"
-};
-
 const QStringList SHOW_SETTINGS_HINTS = {
     "Show Settings Hints",
     "Einstellungen Hinweise anzeigen",
@@ -964,18 +957,6 @@ const QStringList PREFERRED_DESKTOP_HINT = {
     "Включите штормовое окно на одном предпочитаемом рабочем столе или на всех сразу."
 };
 
-const QStringList DESKTOP_OVERHANG_HINT = {
-    "Enable the storm window to extend beyond the right or bottom edges of the desktop.",
-    "Ermöglichen Sie dem Sturmschutzfenster, über die rechten oder unteren Ränder des Desktops hinaus zu reichen.",
-    "Habilita la ventana de tormenta para que se extienda más allá de los bordes derecho o inferior del escritorio.",
-    "Activez la fenêtre pare-tempête pour qu'elle dépasse les bords droit ou inférieur du bureau.",
-    "Abilita la finestra di protezione in modo che si estenda oltre i bordi destro o inferiore del desktop.",
-    "ストームウィンドウをデスクトップの右端または下端を超えて拡張できるようにします。",
-    "Schakel het stormvenster in om voorbij de rechter- of onderste randen van het bureaublad uit te breiden.",
-    "Habilite a janela de tempestade para se estender além das bordas direita ou inferior da área de trabalho.",
-    "Включите функцию штормового окна, чтобы оно выходило за правый или нижний край рабочего стола."
-};
-
 const QStringList AUTOHIDE_CONTROLS_HINT = {
     "Enable or disable automatic hide of the storm window corner control buttons after a delay.",
     "Aktivieren oder deaktivieren Sie das automatische Ausblenden der Steuerelementschaltflächen in den Ecken des Sturmfensters nach einer Verzögerung.",
@@ -1124,7 +1105,6 @@ const vector<QStringList> ALL_TRANSLATIONS = {
     TRANSLATION_SET_56,
     TRANSLATION_SET_57,
     DISPLAY_PIN_ON_HOVER_SET,
-    TRANSLATION_SET_59,
 
     SHOW_SETTINGS_HINTS,
     SHOW_ICONS_ON_BUTTONS_SET,
@@ -1140,7 +1120,6 @@ const vector<QStringList> ALL_TRANSLATIONS = {
         WIND_BURST_LENGTH_HINT_SET,
     BACKGROUND_COLOR_HINT,
     BACKGROUND_OPACITY_HINT,
-    DESKTOP_OVERHANG_HINT,
     SNOW_FLAKES_COLOR_FOUR_HINT,
     SNOW_FLAKES_COLOR_ONE_HINT,
     SNOW_FLAKES_COLOR_THREE_HINT,

@@ -47,7 +47,6 @@ class SettingsHelper {
         static inline const QString ON_TOP_INSTEAD            = "Stick to Top";
         static inline const QString ALLOW_DESKTOP_DRAG        = "Allow Desktop Drag";
         static inline const QString PREFERRED_DESKTOP         = "Preferred Desktop";
-        static inline const QString DESKTOP_OVERHANG          = "Allow Desktop Overhang";
 
         static inline const QString AUTOHIDE_CONTROLS         = "Auto hide Controls";
         static inline const QString AUTOHIDE_DELAY            = "Auto hide Delay";
@@ -78,7 +77,6 @@ class SettingsHelper {
         static inline const QString ON_TOP_INSTEAD_HINT            = "Allow the storm to stay above other windows.";
         static inline const QString ALLOW_DESKTOP_DRAG_HINT        = "Enable or disable the ability to drag the storm window to a different desktop.";
         static inline const QString PREFERRED_DESKTOP_HINT         = "Enable the storm window on one preferred desktop, or on all of them.";
-        static inline const QString DESKTOP_OVERHANG_HINT          = "Enable the storm window to extend beyond the right or bottom edges of the desktop.";
 
         static inline const QString AUTOHIDE_CONTROLS_HINT         = "Enable or disable automatic hide of the storm window corner control buttons after a delay.";
         static inline const QString AUTOHIDE_DELAY_HINT            = "Select the delay for automatic hide of the storm window corner control buttons.";
@@ -321,35 +319,6 @@ SettingsHelper::PROPERTIES = {
       .hint = ON_TOP_INSTEAD_HINT,
       .valueType = BOOL_VALUETYPE, .initialValue = "true"
     },
-    { .tabname = ADVANCED_TABNAME, .name = ALLOW_DESKTOP_DRAG,
-      .hint = ALLOW_DESKTOP_DRAG_HINT,
-      .valueType = BOOL_VALUETYPE, .initialValue = "true"
-    },
-    { .tabname = ADVANCED_TABNAME, .name = PREFERRED_DESKTOP,
-      .hint = PREFERRED_DESKTOP_HINT,
-      .valueType = SLIDER_VALUETYPE, .initialValue = "-1"
-    },
-    { .tabname = ADVANCED_TABNAME, .name = DESKTOP_OVERHANG,
-      .hint = DESKTOP_OVERHANG_HINT,
-      .valueType = BOOL_VALUETYPE, .initialValue = "false"
-    },
-    { .tabname = ADVANCED_TABNAME, .name = "d5",
-      .valueType = DIVIDER_VALUETYPE, .initialValue = "5"
-    },
-
-    { .tabname = ADVANCED_TABNAME, .name = AUTOHIDE_CONTROLS,
-      .hint = AUTOHIDE_CONTROLS_HINT,
-      .valueType = BOOL_VALUETYPE, .initialValue = "false"
-    },
-    { .tabname = ADVANCED_TABNAME, .name = AUTOHIDE_DELAY,
-      .hint = AUTOHIDE_DELAY_HINT,
-      .valueType = SLIDER_VALUETYPE, .initialValue = "4",
-      .rangeMinimum = 1, .rangeMaximum = 9
-    },
-    { .tabname = ADVANCED_TABNAME, .name = "d6",
-      .valueType = DIVIDER_VALUETYPE, .initialValue = "5"
-    },
-
     { .tabname = ADVANCED_TABNAME, .name = SHOW_SETTINGS_HINTS,
       .hint = SHOW_SETTINGS_HINTS_HINT,
       .valueType = BOOL_VALUETYPE, .initialValue = "true"
@@ -357,5 +326,33 @@ SettingsHelper::PROPERTIES = {
     { .tabname = ADVANCED_TABNAME, .name = SHOW_ICONS_ON_BUTTONS,
       .hint = SHOW_ICONS_ON_BUTTONS_HINT,
       .valueType = BOOL_VALUETYPE, .initialValue = "true"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = "d45",
+      .valueType = DIVIDER_VALUETYPE, .initialValue = "5"
+    },
+
+    { .tabname = ADVANCED_TABNAME, .name = ALLOW_DESKTOP_DRAG,
+      .hint = ALLOW_DESKTOP_DRAG_HINT,
+      .sectionNameDecorations = true,
+      .valueType = BOOL_VALUETYPE, .initialValue = "true"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = PREFERRED_DESKTOP,
+      .hint = PREFERRED_DESKTOP_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "-1"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = "d5",
+      .valueType = DIVIDER_VALUETYPE, .initialValue = "5"
+    },
+
+    { .tabname = ADVANCED_TABNAME, .name = AUTOHIDE_CONTROLS,
+      .hint = AUTOHIDE_CONTROLS_HINT,
+      .sectionNameDecorations = true,
+      .valueType = BOOL_VALUETYPE, .initialValue = "false"
+    },
+    { .tabname = ADVANCED_TABNAME, .name = AUTOHIDE_DELAY,
+      .hint = AUTOHIDE_DELAY_HINT,
+      .valueType = SLIDER_VALUETYPE, .initialValue = "4",
+      .rangeMinimum = 1, .rangeMaximum = 9
     }
+
 };

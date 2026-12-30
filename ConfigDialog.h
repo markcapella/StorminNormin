@@ -30,9 +30,6 @@ class ConfigDialog : public QDialog {
             QFormLayout* form = nullptr;
         };
 
-        static inline const int CONFIG_DIALOG_WIDTH = 575;
-        static inline const int CONFIG_DIALOG_HEIGHT = 525;
-
         static inline const int FORM_TOP_BOTTOM_SPACING = 15;
         static inline const int FORM_LAYOUT_ROW_SPACING = 8;
 
@@ -84,6 +81,11 @@ class ConfigDialog : public QDialog {
             QWidget* widget);
 
         /**
+         * This helper adds a full-width widget to a form row.
+         */
+        void addSpanningFormRow(const int row, QWidget* widget);
+
+        /**
          * This helper called from createConfigDialog() is used to
          * provide translated floating hints for settings in each row.
          */
@@ -97,13 +99,6 @@ class ConfigDialog : public QDialog {
          * row #, for inspection and modification.
          */
         QWidget* getFieldRoleWidgetFromFormRow(const int row);
-
-        /**
-         * This helper called from translateConfigDialog() is used to
-         * change displayed text of an Edit Widget from the form that
-         * contains the row # when user changes preferred app language.
-         */
-        QLayoutItem* getLabelRoleLayoutFromFormRow(const int row);
 
         /**
          * Build the UI form layout.
@@ -121,6 +116,11 @@ class ConfigDialog : public QDialog {
         void updateApplyButtonState();
 
         /**
+         * Align decorated Boolean rows with the form field column.
+         */
+        void alignDecoratedFormRows();
+
+        /**
          * Called on Ok button of Dialog clicked.
          */
         void okConfigDialog();
@@ -134,8 +134,7 @@ class ConfigDialog : public QDialog {
          * Send an event to the X11 thread telling it to update
          * with new user config settings.
          */
-        void sendConfigDialogUpdatedEvent(
-            const bool canvasNeedsRedraw);
+        void sendConfigDialogUpdatedEvent(const bool canvasNeedsRedraw);
 
         /**
          * Keep users preferred Dialog size.
