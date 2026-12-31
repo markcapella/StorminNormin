@@ -14,7 +14,7 @@ set(APP_NAME "StorminNormin")
 set(APP_DESC "A falling drifting stormy field that")
 set(APP_DESC "${APP_DESC} mesmerizes on your desktop.")
 
-set(APP_VERSION "26.12.30")
+set(APP_VERSION "26.12.31")
 set(APP_VERSION_MINOR "00")
 
 set(APP_AUTHOR "Mark James Capella")
@@ -89,9 +89,9 @@ set(WIDGET_PROJECT ${APP_NAME})
 ##
 # Build Vulcan graphics shaders.
 #
-set(SHADERS
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/flakeShader.vert
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/flakeShader.frag
+file(GLOB SHADERS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.vert"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.frag"
 )
 
 set(SPV_SHADERS "")
