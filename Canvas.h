@@ -40,7 +40,7 @@ class Canvas {
         /**
          * Button PushConstants.
          */
-        struct ButtonPushConstants {
+        struct OverlayPushConstants {
             float canvasWidth;
             float canvasHeight;
             float buttonX;
@@ -77,17 +77,34 @@ class Canvas {
          */
         bool drawCanvas();
 
+        /**
+         * Return number of control buttons.
+         */
         int getButtonCount() const;
 
+        /**
+         * Return a control button.
+         */
         Button* getButton(const int index) const;
 
     private:
 
+        /**
+         * This method defines the Control buttons.
+         */
         void createAllWindowButtons();
 
     public:
 
+        /**
+         * This method updates the defined Control buttons.
+         */
         void updateAllWindowButtons();
+
+        /**
+         * Setter for resizing Rubberband size.
+         */
+        void setResizeRubberband(QRect rect);
 
     private:
 
@@ -130,12 +147,32 @@ class Canvas {
         /**
          * Create method for Vulkan button pipeline.
          */
-        bool createButtonPipeline();
+        bool createOverlayPipeline();
 
         /**
          * Draw the Canvas buttons.
          */
-        void drawButtons();
+        void drawOverlays();
+
+        /**
+         * Draw rubberband outline while resizing the window.
+         */
+        void drawRubberband();
+
+        /**
+         * Create method for Vulkan swapchain.
+         */
+        bool createSwapchain();
+
+        /**
+         * Destroy method for Vulkan swapchain.
+         */
+        void destroySwapchain();
+
+        /**
+         * Recreate method for Vulkan swapchain.
+         */
+        bool recreateSwapchain();
 
         /**
          * Provides a binary shader from app resources folder.
@@ -213,12 +250,16 @@ class Canvas {
         MoveButton* mMoveButton = nullptr;
         SizeButton* mSizeButton = nullptr;
 
-        // Button rendering.
-        VkPipelineLayout mButtonPipelineLayout{VK_NULL_HANDLE};
-        VkPipeline mButtonPipeline{VK_NULL_HANDLE};
+        // Rubberband overlay.
+        QRect mResizeRubberband;
+        bool mShowResizeRubberband = false;
 
-        VkShaderModule mButtonVertShaderModule{VK_NULL_HANDLE};
-        VkShaderModule mButtonFragShaderModule{VK_NULL_HANDLE};
+        // Overlay rendering.
+        VkPipelineLayout mOverlayPipelineLayout{VK_NULL_HANDLE};
+        VkPipeline mOverlayPipeline{VK_NULL_HANDLE};
+
+        VkShaderModule mOverlayVertShaderModule{VK_NULL_HANDLE};
+        VkShaderModule mOverlayFragShaderModule{VK_NULL_HANDLE};
 
         // Vulkan Canvas Core Objects.
         VkInstance       mInstance{VK_NULL_HANDLE};
@@ -243,4 +284,5 @@ class Canvas {
         VkSemaphore     mImageAvailableSemaphore{VK_NULL_HANDLE};
         VkSemaphore     mRenderFinishedSemaphore{VK_NULL_HANDLE};
         VkFence         mInFlightFence{VK_NULL_HANDLE};
+
 };

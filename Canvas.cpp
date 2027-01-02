@@ -18,7 +18,6 @@ Canvas::Canvas(Window window) {
 Canvas::~Canvas() {
     uninitCanvas();
 }
-
 /**
  * Init method for Vulkan graphics tools.
  */
@@ -99,6 +98,7 @@ Canvas::initCanvas() {
             uninitCanvas();
             return false;
         }
+
         vector<VkPhysicalDevice> devices(deviceCount);
         vkEnumeratePhysicalDevices(mInstance, &deviceCount,
             devices.data());
@@ -143,7 +143,8 @@ Canvas::initCanvas() {
         dynamicRenderingFeatures.dynamicRendering = VK_TRUE;
 
         const vector<const char*> deviceExtensions = {
-            VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+            VK_KHR_SWAPCHAIN_EXTENSION_NAME
+        };
 
         VkDeviceCreateInfo deviceCreateInfo{};
         deviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
@@ -168,65 +169,9 @@ Canvas::initCanvas() {
             mGraphicsQueueFamilyIndex), 0, &mGraphicsQueue);
 
         // Swapchain.
-        VkSwapchainCreateInfoKHR swapchainCreateInfo{};
-        swapchainCreateInfo.sType =
-            VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
-        swapchainCreateInfo.surface = mSurface;
-        swapchainCreateInfo.minImageCount = 2;
-        swapchainCreateInfo.imageFormat = VK_FORMAT_B8G8R8A8_UNORM;
-        swapchainCreateInfo.imageColorSpace =
-            VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
-        swapchainCreateInfo.imageExtent = {
-            mCanvasWidth, mCanvasHeight };
-        swapchainCreateInfo.imageArrayLayers = 1;
-        swapchainCreateInfo.imageUsage =
-            VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-        swapchainCreateInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-        swapchainCreateInfo.preTransform =
-            VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
-        swapchainCreateInfo.compositeAlpha =
-            VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
-        swapchainCreateInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
-        swapchainCreateInfo.clipped = VK_TRUE;
-
-        if (vkCreateSwapchainKHR(mDevice, &swapchainCreateInfo,
-            nullptr, &mSwapchain) != VK_SUCCESS) {
-            cout << XCOLOR_RED << "Failed to create "
-                "swapchain!\n" << XCOLOR_NORMAL << endl;
+        if (!createSwapchain()) {
             uninitCanvas();
             return false;
-        }
-
-        uint32_t imageCount = 0;
-        vkGetSwapchainImagesKHR(mDevice, mSwapchain, &imageCount,
-            nullptr);
-        mSwapchainImages.resize(imageCount);
-        vkGetSwapchainImagesKHR(mDevice, mSwapchain, &imageCount,
-            mSwapchainImages.data());
-
-        // Swapchain Image Views.
-        mSwapchainImageViews.resize(imageCount, VK_NULL_HANDLE);
-        for (size_t i = 0; i < mSwapchainImages.size(); i++) {
-            VkImageViewCreateInfo viewInfo{};
-            viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-            viewInfo.image = mSwapchainImages[i];
-            viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-            viewInfo.format = VK_FORMAT_B8G8R8A8_UNORM;
-            viewInfo.components = { VK_COMPONENT_SWIZZLE_IDENTITY,
-                VK_COMPONENT_SWIZZLE_IDENTITY,
-                VK_COMPONENT_SWIZZLE_IDENTITY,
-                VK_COMPONENT_SWIZZLE_IDENTITY
-            };
-            viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT,
-                0, 1, 0, 1 };
-
-            if (vkCreateImageView(mDevice, &viewInfo, nullptr,
-                &mSwapchainImageViews[i]) != VK_SUCCESS) {
-                cout << XCOLOR_RED << "Failed to create swapchain "
-                    "image view " << i << "!" << XCOLOR_NORMAL << endl;
-                uninitCanvas();
-                return false;
-            }
         }
 
         // Pipeline Layout & Shaders.
@@ -270,7 +215,8 @@ Canvas::initCanvas() {
         fragShaderStageInfo.pName = "main";
 
         VkPipelineShaderStageCreateInfo shaderStages[] = {
-            vertShaderStageInfo, fragShaderStageInfo };
+            vertShaderStageInfo, fragShaderStageInfo
+        };
 
         VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
         vertexInputInfo.sType =
@@ -281,17 +227,24 @@ Canvas::initCanvas() {
             VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
         inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
 
-        VkViewport viewport{ 0.0f, 0.0f, static_cast<float>(mCanvasWidth),
-            static_cast<float>(mCanvasHeight), 0.0f, 1.0f };
-        VkRect2D scissor{ {0, 0}, {mCanvasWidth, mCanvasHeight} };
-
+        // Viewport & Scissor.
         VkPipelineViewportStateCreateInfo viewportState{};
         viewportState.sType =
             VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
         viewportState.viewportCount = 1;
-        viewportState.pViewports = &viewport;
         viewportState.scissorCount = 1;
-        viewportState.pScissors = &scissor;
+
+        // Dynamic State.
+        VkDynamicState dynamicStates[] = {
+            VK_DYNAMIC_STATE_VIEWPORT,
+            VK_DYNAMIC_STATE_SCISSOR
+        };
+
+        VkPipelineDynamicStateCreateInfo dynamicState{};
+        dynamicState.sType =
+            VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+        dynamicState.dynamicStateCount = 2;
+        dynamicState.pDynamicStates = dynamicStates;
 
         VkPipelineRasterizationStateCreateInfo rasterizer{};
         rasterizer.sType =
@@ -344,6 +297,7 @@ Canvas::initCanvas() {
         pipelineInfo.pRasterizationState = &rasterizer;
         pipelineInfo.pMultisampleState = &multisampling;
         pipelineInfo.pColorBlendState = &colorBlending;
+        pipelineInfo.pDynamicState = &dynamicState;
         pipelineInfo.layout = mPipelineLayout;
 
         if (vkCreateGraphicsPipelines(mDevice, VK_NULL_HANDLE, 1,
@@ -354,8 +308,8 @@ Canvas::initCanvas() {
             return false;
         }
 
-        // Buttons Pipeline.
-        if (!createButtonPipeline()) {
+        // Overlay Pipeline.
+        if (!createOverlayPipeline()) {
             uninitCanvas();
             return false;
         }
@@ -414,7 +368,7 @@ Canvas::initCanvas() {
         initStormItems();
 
     } catch (const exception& e) {
-        cout << XCOLOR_RED << "error: " << e.what() << 
+        cout << XCOLOR_RED << "error: " << e.what() <<
             "." << XCOLOR_NORMAL << endl;
         uninitCanvas();
         return false;
@@ -422,6 +376,15 @@ Canvas::initCanvas() {
 
     mInitialized = true;
     return true;
+}
+
+/**
+ * Setter for resizing Rubberband size.
+ */
+void
+Canvas::setResizeRubberband(QRect rect) {
+    mResizeRubberband = rect;
+    mShowResizeRubberband = !rect.isNull();
 }
 
 /**
@@ -580,42 +543,31 @@ Canvas::uninitCanvas() {
             mFragShaderModule = VK_NULL_HANDLE;
         }
 
-        // Swapchain Image Views & Swapchain.
-        for (VkImageView imageView : mSwapchainImageViews) {
-            if (imageView != VK_NULL_HANDLE) {
-                vkDestroyImageView(mDevice, imageView, nullptr);
-            }
-        }
-        mSwapchainImageViews.clear();
-        mSwapchainImages.clear();
-
-        if (mSwapchain != VK_NULL_HANDLE) {
-            vkDestroySwapchainKHR(mDevice, mSwapchain, nullptr);
-            mSwapchain = VK_NULL_HANDLE;
-        }
+        // Swapchain.
+        destroySwapchain();
 
         // Free custom sub-system resources.
         uninitStormItems();
 
-        // Button Pipeline.
-        if (mButtonPipeline != VK_NULL_HANDLE) {
-            vkDestroyPipeline(mDevice, mButtonPipeline, nullptr);
-            mButtonPipeline = VK_NULL_HANDLE;
+        // Overlay Pipeline.
+        if (mOverlayPipeline != VK_NULL_HANDLE) {
+            vkDestroyPipeline(mDevice, mOverlayPipeline, nullptr);
+            mOverlayPipeline = VK_NULL_HANDLE;
         }
-        if (mButtonPipelineLayout != VK_NULL_HANDLE) {
-            vkDestroyPipelineLayout(mDevice, mButtonPipelineLayout,
+        if (mOverlayPipelineLayout != VK_NULL_HANDLE) {
+            vkDestroyPipelineLayout(mDevice, mOverlayPipelineLayout,
                 nullptr);
-            mButtonPipelineLayout = VK_NULL_HANDLE;
+            mOverlayPipelineLayout = VK_NULL_HANDLE;
         }
-        if (mButtonVertShaderModule != VK_NULL_HANDLE) {
-            vkDestroyShaderModule(mDevice, mButtonVertShaderModule,
+        if (mOverlayVertShaderModule != VK_NULL_HANDLE) {
+            vkDestroyShaderModule(mDevice, mOverlayVertShaderModule,
                 nullptr);
-            mButtonVertShaderModule = VK_NULL_HANDLE;
+            mOverlayVertShaderModule = VK_NULL_HANDLE;
         }
-        if (mButtonFragShaderModule != VK_NULL_HANDLE) {
-            vkDestroyShaderModule(mDevice, mButtonFragShaderModule,
+        if (mOverlayFragShaderModule != VK_NULL_HANDLE) {
+            vkDestroyShaderModule(mDevice, mOverlayFragShaderModule,
                 nullptr);
-            mButtonFragShaderModule = VK_NULL_HANDLE;
+            mOverlayFragShaderModule = VK_NULL_HANDLE;
         }
 
         // Logical Device.
@@ -638,7 +590,7 @@ Canvas::uninitCanvas() {
 }
 
 /**
- *
+ * Return number of control buttons.
  */
 int
 Canvas::getButtonCount() const {
@@ -646,7 +598,7 @@ Canvas::getButtonCount() const {
 }
 
 /**
- *
+ * Return a control button.
  */
 Button*
 Canvas::getButton(const int index) const {
@@ -730,15 +682,39 @@ Canvas::uninitStormItems() {
 }
 
 /**
- * Draw Canvas control buttons.
+ * Draw Canvas overlays.
  */
 void
-Canvas::drawButtons() {
+Canvas::drawOverlays() {
     vkCmdBindPipeline(mCommandBuffer,
-        VK_PIPELINE_BIND_POINT_GRAPHICS, mButtonPipeline);
+        VK_PIPELINE_BIND_POINT_GRAPHICS, mOverlayPipeline);
 
-    const int BUTTONS_COUNT = mButtons.size();
     const int CONFIG_MODE = mSettingsHelper->getConfigMode() ? 1 : 0;
+
+    // Draw resize rubberband instead of control buttons.
+    if (mShowResizeRubberband) {
+        const OverlayPushConstants PUSH_CONSTANTS {
+            static_cast<float>(mCanvasWidth),
+            static_cast<float>(mCanvasHeight),
+            static_cast<float>(mResizeRubberband.x()),
+            static_cast<float>(mResizeRubberband.y()),
+            static_cast<float>(mResizeRubberband.width()),
+            static_cast<float>(mResizeRubberband.height()),
+            5,
+            0,
+            CONFIG_MODE
+        };
+
+        vkCmdPushConstants(mCommandBuffer, mOverlayPipelineLayout,
+            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+            0, sizeof(OverlayPushConstants), &PUSH_CONSTANTS);
+
+        vkCmdDraw(mCommandBuffer, 6, 1, 0, 0);
+        return;
+    }
+
+    // Draw normal control buttons.
+    const int BUTTONS_COUNT = mButtons.size();
 
     for (int i = 0; i < BUTTONS_COUNT; i++) {
         Button* button = mButtons[i];
@@ -747,7 +723,7 @@ Canvas::drawButtons() {
             continue;
         }
 
-        const ButtonPushConstants PUSH_CONSTANTS {
+        const OverlayPushConstants PUSH_CONSTANTS {
             static_cast<float>(mCanvasWidth),
             static_cast<float>(mCanvasHeight),
             static_cast<float>(button->getX()),
@@ -759,9 +735,9 @@ Canvas::drawButtons() {
             CONFIG_MODE
         };
 
-        vkCmdPushConstants(mCommandBuffer, mButtonPipelineLayout,
+        vkCmdPushConstants(mCommandBuffer, mOverlayPipelineLayout,
             VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-            0, sizeof(ButtonPushConstants), &PUSH_CONSTANTS);
+            0, sizeof(OverlayPushConstants), &PUSH_CONSTANTS);
 
         vkCmdDraw(mCommandBuffer, 6, 1, 0, 0);
     }
@@ -776,75 +752,147 @@ Canvas::drawCanvas() {
     if (!mInitialized) {
         initCanvas();
         if (!mInitialized) {
-            // Terminate.
             cout << TIMESTAMP << " : " << APP_NAME << " : Fatal, Vulkan "
                 "failed initialization." << XCOLOR_NORMAL << endl;
             return false;
         }
     }
 
-    // Update storm physics.
-    updateStormPhysics();
+    // Update storm physics unless resizing.
+    if (!mShowResizeRubberband) {
+        updateStormPhysics();
+    }
 
-    // Render frame, after wait for timeout value of 5 seconds.
-    const unsigned long long FENCE_TIMEOUT_NS = 5'000'000'000ULL;
+    // Check current surface extent.
+    VkSurfaceCapabilitiesKHR surfaceCapabilities{};
+    VkResult result = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
+        mPhysicalDevice, mSurface, &surfaceCapabilities);
+
+    if (result != VK_SUCCESS) {
+        cout << TIMESTAMP << " : " << APP_NAME <<
+            " : Failed to query surface capabilities: " <<
+            result << "." << endl;
+        return false;
+    }
+
+    VkExtent2D surfaceExtent = surfaceCapabilities.currentExtent;
+
+    if (surfaceExtent.width == UINT32_MAX) {
+        const int REQUESTED_WIDTH =
+            mSettingsHelper->getCanvasWidth();
+        const int REQUESTED_HEIGHT =
+            mSettingsHelper->getCanvasHeight();
+
+        if (REQUESTED_WIDTH <= 0 || REQUESTED_HEIGHT <= 0) {
+            return true;
+        }
+
+        surfaceExtent.width = static_cast<uint32_t>(REQUESTED_WIDTH);
+        surfaceExtent.height = static_cast<uint32_t>(REQUESTED_HEIGHT);
+
+        if (surfaceExtent.width <
+            surfaceCapabilities.minImageExtent.width) {
+            surfaceExtent.width =
+                surfaceCapabilities.minImageExtent.width;
+        }
+        if (surfaceExtent.width >
+            surfaceCapabilities.maxImageExtent.width) {
+            surfaceExtent.width =
+                surfaceCapabilities.maxImageExtent.width;
+        }
+        if (surfaceExtent.height <
+            surfaceCapabilities.minImageExtent.height) {
+            surfaceExtent.height =
+                surfaceCapabilities.minImageExtent.height;
+        }
+        if (surfaceExtent.height >
+            surfaceCapabilities.maxImageExtent.height) {
+            surfaceExtent.height =
+                surfaceCapabilities.maxImageExtent.height;
+        }
+    }
+
+    // Defer rendering while minimized.
+    if (surfaceExtent.width == 0 || surfaceExtent.height == 0) {
+        return true;
+    }
+
+    // Recreate only when the actual surface extent changes.
+    if (surfaceExtent.width != mCanvasWidth ||
+        surfaceExtent.height != mCanvasHeight) {
+        if (!recreateSwapchain()) {
+            return false;
+        }
+    }
+
+    // Render frame with finite timeouts.
+    const unsigned long long FENCE_TIMEOUT_NS = 100000000ULL;
+
     const VkResult WAIT_FENCE_RESULT = vkWaitForFences(mDevice, 1,
         &mInFlightFence, VK_TRUE, FENCE_TIMEOUT_NS);
+
     if (WAIT_FENCE_RESULT == VK_TIMEOUT) {
-        // Ignore.
         return true;
     }
     if (WAIT_FENCE_RESULT != VK_SUCCESS) {
-        // Warn.
         cout << TIMESTAMP << " : " << APP_NAME << " : vkWaitForFences "
             "failed: " << WAIT_FENCE_RESULT << "." << endl;
-        return true;
+        return false;
     }
 
-    // Acquire a swapchain image, with a finite timeout.
+    // Acquire a swapchain image.
     uint32_t imageIndex = 0;
+
     const VkResult ACQUIRE_RESULT = vkAcquireNextImageKHR(mDevice,
         mSwapchain, FENCE_TIMEOUT_NS, mImageAvailableSemaphore,
         VK_NULL_HANDLE, &imageIndex);
+
     if (ACQUIRE_RESULT == VK_TIMEOUT) {
-        // Ignore.
         return true;
     }
-    if (ACQUIRE_RESULT == VK_ERROR_SURFACE_LOST_KHR ||
-        ACQUIRE_RESULT == VK_ERROR_OUT_OF_DATE_KHR) {
-        // Terminate.
-        cout << TIMESTAMP << " : " << APP_NAME << " : Fatal, Vulkan "
-            "surface lost or swapchain needs recreation." << endl;
+
+    if (ACQUIRE_RESULT == VK_ERROR_OUT_OF_DATE_KHR) {
+        return recreateSwapchain();
+    }
+
+    if (ACQUIRE_RESULT == VK_ERROR_SURFACE_LOST_KHR) {
+        cout << TIMESTAMP << " : " << APP_NAME <<
+            " : Fatal, Vulkan surface lost." << endl;
         return false;
     }
+
     if (ACQUIRE_RESULT != VK_SUCCESS &&
         ACQUIRE_RESULT != VK_SUBOPTIMAL_KHR) {
-        // Warn.
         cout << TIMESTAMP << " : " << APP_NAME <<
             " : vkAcquireNextImageKHR failed: " << ACQUIRE_RESULT <<
             "." << endl;
-        return true;
+        return false;
     }
 
-    // Reset only after acquisition succeeds.
-    const VkResult RESET_FENCE_RESULT = vkResetFences(mDevice, 1,
-        &mInFlightFence);
-    if (RESET_FENCE_RESULT != VK_SUCCESS) {
-        // Warn.
+    const bool RECREATE_AFTER_PRESENT =
+        ACQUIRE_RESULT == VK_SUBOPTIMAL_KHR;
+
+    // Reset command buffer.
+    result = vkResetCommandBuffer(mCommandBuffer, 0);
+    if (result != VK_SUCCESS) {
         cout << TIMESTAMP << " : " << APP_NAME <<
-            " : vkResetFences failed: " << RESET_FENCE_RESULT <<
+            " : vkResetCommandBuffer failed: " << result <<
             "." << endl;
-        return true;
+        return false;
     }
-
-    // After render frame.
-    vkResetCommandBuffer(mCommandBuffer, 0);
 
     VkCommandBufferBeginInfo beginInfo{};
     beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 
-    vkBeginCommandBuffer(mCommandBuffer, &beginInfo);
+    result = vkBeginCommandBuffer(mCommandBuffer, &beginInfo);
+    if (result != VK_SUCCESS) {
+        cout << TIMESTAMP << " : " << APP_NAME <<
+            " : vkBeginCommandBuffer failed: " << result <<
+            "." << endl;
+        return false;
+    }
 
+    // Transition swapchain image to color attachment layout.
     VkImageMemoryBarrier barrier{};
     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -852,15 +900,16 @@ Canvas::drawCanvas() {
     barrier.srcAccessMask = 0;
     barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
     barrier.image = mSwapchainImages[imageIndex];
-    barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+    barrier.subresourceRange = {
+        VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1
+    };
 
     vkCmdPipelineBarrier(mCommandBuffer,
         VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
         VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
         0, 0, nullptr, 0, nullptr, 1, &barrier);
 
-    // Define rendering attachment info & color attachment,
-    // set background.
+    // Define rendering attachment info & color attachment.
     VkRenderingAttachmentInfo colorAttachment{};
     colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     colorAttachment.imageView = mSwapchainImageViews[imageIndex];
@@ -887,6 +936,7 @@ Canvas::drawCanvas() {
             BACKGROUND_COLOR.red, BACKGROUND_COLOR.green,
             BACKGROUND_COLOR.blue, BACKGROUND_OPACITY);
     }
+
     colorAttachment.clearValue.color = {
         static_cast<float>(blendedBackgroundColor.red) / 65535.0f,
         static_cast<float>(blendedBackgroundColor.green) / 65535.0f,
@@ -896,18 +946,35 @@ Canvas::drawCanvas() {
 
     VkRenderingInfo renderingInfo{};
     renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-    renderingInfo.renderArea = {{0, 0}, {mCanvasWidth, mCanvasHeight}};
+    renderingInfo.renderArea = {
+        {0, 0}, {mCanvasWidth, mCanvasHeight}
+    };
     renderingInfo.layerCount = 1;
     renderingInfo.colorAttachmentCount = 1;
     renderingInfo.pColorAttachments = &colorAttachment;
 
     vkCmdBeginRendering(mCommandBuffer, &renderingInfo);
 
+    // Set the current viewport and scissor.
+    VkViewport viewport{
+        0.0f, 0.0f,
+        static_cast<float>(mCanvasWidth),
+        static_cast<float>(mCanvasHeight),
+        0.0f, 1.0f
+    };
+
+    VkRect2D scissor{
+        {0, 0}, {mCanvasWidth, mCanvasHeight}
+    };
+
+    vkCmdSetViewport(mCommandBuffer, 0, 1, &viewport);
+    vkCmdSetScissor(mCommandBuffer, 0, 1, &scissor);
+
     vkCmdBindPipeline(mCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
         mGraphicsPipeline);
 
-    // Draw storm items only on the preferred desktop.
-    if (IS_DESKTOP_VISIBLE) {
+    // Draw storm items only when visible and not resizing.
+    if (IS_DESKTOP_VISIBLE && !mShowResizeRubberband) {
         for (int i = 0; i < mStormItemCount; i++) {
             PushConstants constants{
                 mFlakeX[i], mFlakeY[i],
@@ -919,6 +986,7 @@ Canvas::drawCanvas() {
                 mFlakeRotation[i],
                 mFlakeVariation[i]
             };
+
             vkCmdPushConstants(mCommandBuffer, mPipelineLayout,
                 VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(PushConstants),
                 &constants);
@@ -926,9 +994,9 @@ Canvas::drawCanvas() {
         }
     }
 
-    // Control Buttons.
+    // Control buttons or resize rubberband.
     if (IS_DESKTOP_VISIBLE) {
-        drawButtons();
+        drawOverlays();
     }
 
     // End rendering.
@@ -938,18 +1006,38 @@ Canvas::drawCanvas() {
     barrier.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
     barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
     barrier.dstAccessMask = 0;
+
     vkCmdPipelineBarrier(mCommandBuffer,
         VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-        VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0,
-        nullptr, 0, nullptr, 1, &barrier);
+        VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+        0, 0, nullptr, 0, nullptr, 1, &barrier);
 
-    vkEndCommandBuffer(mCommandBuffer);
+    result = vkEndCommandBuffer(mCommandBuffer);
+    if (result != VK_SUCCESS) {
+        cout << TIMESTAMP << " : " << APP_NAME <<
+            " : vkEndCommandBuffer failed: " << result <<
+            "." << endl;
+        return false;
+    }
 
-    VkSemaphore waitSemaphores[] = {mImageAvailableSemaphore};
+    // Reset fence immediately before submission.
+    result = vkResetFences(mDevice, 1, &mInFlightFence);
+    if (result != VK_SUCCESS) {
+        cout << TIMESTAMP << " : " << APP_NAME <<
+            " : vkResetFences failed: " << result <<
+            "." << endl;
+        return false;
+    }
+
+    VkSemaphore waitSemaphores[] = {
+        mImageAvailableSemaphore
+    };
     VkPipelineStageFlags waitStages[] = {
         VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT
     };
-    VkSemaphore signalSemaphores[] = {mRenderFinishedSemaphore};
+    VkSemaphore signalSemaphores[] = {
+        mRenderFinishedSemaphore
+    };
 
     VkSubmitInfo submitInfo{};
     submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -961,9 +1049,24 @@ Canvas::drawCanvas() {
     submitInfo.signalSemaphoreCount = 1;
     submitInfo.pSignalSemaphores = signalSemaphores;
 
-    vkQueueSubmit(mGraphicsQueue, 1, &submitInfo, mInFlightFence);
+    result = vkQueueSubmit(mGraphicsQueue, 1, &submitInfo,
+        mInFlightFence);
 
-    VkSwapchainKHR swapchains[] = {mSwapchain};
+    if (result != VK_SUCCESS) {
+        cout << TIMESTAMP << " : " << APP_NAME <<
+            " : vkQueueSubmit failed: " << result <<
+            "." << endl;
+
+        // Prevent uninitCanvas() from waiting on an unsignaled fence.
+        vkDestroyFence(mDevice, mInFlightFence, nullptr);
+        mInFlightFence = VK_NULL_HANDLE;
+        return false;
+    }
+
+    // Present the rendered image.
+    VkSwapchainKHR swapchains[] = {
+        mSwapchain
+    };
 
     VkPresentInfoKHR presentInfo{};
     presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
@@ -973,8 +1076,32 @@ Canvas::drawCanvas() {
     presentInfo.pSwapchains = swapchains;
     presentInfo.pImageIndices = &imageIndex;
 
-    vkQueuePresentKHR(mGraphicsQueue, &presentInfo);
-    return true; // Success.
+    const VkResult PRESENT_RESULT = vkQueuePresentKHR(
+        mGraphicsQueue, &presentInfo);
+
+    if (PRESENT_RESULT == VK_ERROR_SURFACE_LOST_KHR) {
+        cout << TIMESTAMP << " : " << APP_NAME <<
+            " : Fatal, Vulkan surface lost during presentation." <<
+            endl;
+        return false;
+    }
+
+    if (PRESENT_RESULT != VK_SUCCESS &&
+        PRESENT_RESULT != VK_SUBOPTIMAL_KHR &&
+        PRESENT_RESULT != VK_ERROR_OUT_OF_DATE_KHR) {
+        cout << TIMESTAMP << " : " << APP_NAME <<
+            " : vkQueuePresentKHR failed: " << PRESENT_RESULT <<
+            "." << endl;
+        return false;
+    }
+
+    if (RECREATE_AFTER_PRESENT ||
+        PRESENT_RESULT == VK_SUBOPTIMAL_KHR ||
+        PRESENT_RESULT == VK_ERROR_OUT_OF_DATE_KHR) {
+        return recreateSwapchain();
+    }
+
+    return true;
 }
 
 /**
@@ -1198,14 +1325,14 @@ Canvas::updateWindGustVelocity() {
  * Create method for Vulkan button pipeline.
  */
 bool
-Canvas::createButtonPipeline() {
+Canvas::createOverlayPipeline() {
 
     // Pipeline Layout.
     VkPushConstantRange pushConstantRange{};
     pushConstantRange.stageFlags =
         VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     pushConstantRange.offset = 0;
-    pushConstantRange.size = sizeof(ButtonPushConstants);
+    pushConstantRange.size = sizeof(OverlayPushConstants);
 
     VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
     pipelineLayoutInfo.sType =
@@ -1214,20 +1341,18 @@ Canvas::createButtonPipeline() {
     pipelineLayoutInfo.pPushConstantRanges = &pushConstantRange;
 
     if (vkCreatePipelineLayout(mDevice, &pipelineLayoutInfo, nullptr,
-        &mButtonPipelineLayout) != VK_SUCCESS) {
+        &mOverlayPipelineLayout) != VK_SUCCESS) {
         cout << "Failed to create button pipeline layout." << endl;
         return false;
     }
 
     // Shader Modules.
-    mButtonVertShaderModule = getShaderModule(
-        getShaderFile("buttons.vert.spv"));
-
-    mButtonFragShaderModule = getShaderModule(
-        getShaderFile("buttons.frag.spv"));
-
-    if (mButtonVertShaderModule == VK_NULL_HANDLE ||
-        mButtonFragShaderModule == VK_NULL_HANDLE) {
+    mOverlayVertShaderModule = getShaderModule(getShaderFile(
+        "overlays.vert.spv"));
+    mOverlayFragShaderModule = getShaderModule(getShaderFile(
+        "overlays.frag.spv"));
+    if (mOverlayVertShaderModule == VK_NULL_HANDLE ||
+        mOverlayFragShaderModule == VK_NULL_HANDLE) {
         cout << "Failed to create button shader modules." << endl;
         return false;
     }
@@ -1238,13 +1363,13 @@ Canvas::createButtonPipeline() {
     shaderStages[0].sType =
         VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     shaderStages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-    shaderStages[0].module = mButtonVertShaderModule;
+    shaderStages[0].module = mOverlayVertShaderModule;
     shaderStages[0].pName = "main";
 
     shaderStages[1].sType =
         VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     shaderStages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-    shaderStages[1].module = mButtonFragShaderModule;
+    shaderStages[1].module = mOverlayFragShaderModule;
     shaderStages[1].pName = "main";
 
     // Vertex Input.
@@ -1258,7 +1383,7 @@ Canvas::createButtonPipeline() {
         VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
     inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 
-    // Viewport.
+    // Viewport & Scissor.
     VkPipelineViewportStateCreateInfo viewportState{};
     viewportState.sType =
         VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
@@ -1272,8 +1397,7 @@ Canvas::createButtonPipeline() {
     };
 
     VkPipelineDynamicStateCreateInfo dynamicState{};
-    dynamicState.sType =
-        VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+    dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
     dynamicState.dynamicStateCount = 2;
     dynamicState.pDynamicStates = dynamicStates;
 
@@ -1336,15 +1460,347 @@ Canvas::createButtonPipeline() {
     pipelineInfo.pMultisampleState = &multisampling;
     pipelineInfo.pColorBlendState = &colorBlending;
     pipelineInfo.pDynamicState = &dynamicState;
-    pipelineInfo.layout = mButtonPipelineLayout;
+    pipelineInfo.layout = mOverlayPipelineLayout;
 
     if (vkCreateGraphicsPipelines(mDevice, VK_NULL_HANDLE, 1,
-        &pipelineInfo, nullptr, &mButtonPipeline) != VK_SUCCESS) {
+        &pipelineInfo, nullptr, &mOverlayPipeline) != VK_SUCCESS) {
         cout << "Failed to create button graphics pipeline." << endl;
         return false;
     }
 
     return true;
+}
+
+/**
+ * Draw rubberband outline while resizing the window.
+ */
+void
+Canvas::drawRubberband() {
+    XWindowAttributes windowAttributes;
+    if (!XGetWindowAttributes(mDisplay, mWindow,
+        &windowAttributes)) {
+        return;
+    }
+
+    const XRenderPictFormat* RENDER_FORMAT =
+        XRenderFindVisualFormat(mDisplay, windowAttributes.visual);
+    if (!RENDER_FORMAT) {
+        return;
+    }
+
+    Picture renderPic = XRenderCreatePicture(mDisplay, mWindow,
+        RENDER_FORMAT, 0, nullptr);
+    if (!renderPic) {
+        return;
+    }
+
+    const int RUBBERBAND_OPACITY = 255;
+    const XRenderColor RUBBERBAND_COLOR = newRenderColor(
+        BLACK_RCOLOR.red, BLACK_RCOLOR.green,
+        BLACK_RCOLOR.blue, RUBBERBAND_OPACITY);
+
+    const int RUBBERBAND_BACKGROUND_OPACITY = 128;
+    const XRenderColor RUBBERBAND_BACKGROUND_COLOR = newRenderColor(
+        RUBBERBAND_RCOLOR.red, RUBBERBAND_RCOLOR.green,
+        RUBBERBAND_RCOLOR.blue, RUBBERBAND_BACKGROUND_OPACITY);
+
+    XRenderFillRectangle(mDisplay, PictOpSrc, renderPic,
+        &RUBBERBAND_COLOR, 0, 0,
+        windowAttributes.width, windowAttributes.height);
+
+    XRenderFillRectangle(mDisplay, PictOpSrc, renderPic,
+        &RUBBERBAND_BACKGROUND_COLOR, 1, 1,
+        windowAttributes.width - 2, windowAttributes.height - 2);
+
+    XRenderFreePicture(mDisplay, renderPic);
+
+    XFlush(mDisplay);
+}
+
+/**
+ * Create method for Vulkan swapchain.
+ */
+bool
+Canvas::createSwapchain() {
+    // Surface Capabilities.
+    VkSurfaceCapabilitiesKHR capabilities{};
+    VkResult result = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
+        mPhysicalDevice, mSurface, &capabilities);
+
+    if (result != VK_SUCCESS) {
+        cout << "Failed to query surface capabilities: " <<
+            result << "." << endl;
+        return false;
+    }
+
+    if (!(capabilities.supportedUsageFlags &
+        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)) {
+        cout << "Surface does not support color attachment usage."
+            << endl;
+        return false;
+    }
+
+    // Surface Formats.
+    uint32_t formatCount = 0;
+    result = vkGetPhysicalDeviceSurfaceFormatsKHR(mPhysicalDevice,
+        mSurface, &formatCount, nullptr);
+
+    if (result != VK_SUCCESS || formatCount == 0) {
+        cout << "Failed to query surface formats." << endl;
+        return false;
+    }
+
+    vector<VkSurfaceFormatKHR> surfaceFormats(formatCount);
+
+    result = vkGetPhysicalDeviceSurfaceFormatsKHR(mPhysicalDevice,
+        mSurface, &formatCount, surfaceFormats.data());
+
+    if (result != VK_SUCCESS) {
+        cout << "Failed to retrieve surface formats." << endl;
+        return false;
+    }
+
+    // Select the existing application format.
+    VkSurfaceFormatKHR surfaceFormat{};
+    bool formatFound = false;
+
+    for (VkSurfaceFormatKHR format : surfaceFormats) {
+        if (format.format == VK_FORMAT_B8G8R8A8_UNORM &&
+            format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+            surfaceFormat = format;
+            formatFound = true;
+            break;
+        }
+    }
+
+    // Handle surfaces that allow any format.
+    if (!formatFound && surfaceFormats.size() == 1 &&
+        surfaceFormats[0].format == VK_FORMAT_UNDEFINED) {
+        surfaceFormat = {
+            VK_FORMAT_B8G8R8A8_UNORM,
+            surfaceFormats[0].colorSpace
+        };
+        formatFound = true;
+    }
+
+    if (!formatFound) {
+        cout << "Required swapchain format is unavailable." << endl;
+        return false;
+    }
+
+    // Swapchain Extent.
+    VkExtent2D extent{};
+
+    if (capabilities.currentExtent.width != UINT32_MAX) {
+        extent = capabilities.currentExtent;
+    }
+    else {
+        extent.width = static_cast<uint32_t>(
+            mSettingsHelper->getCanvasWidth());
+        extent.height = static_cast<uint32_t>(
+            mSettingsHelper->getCanvasHeight());
+
+        if (extent.width < capabilities.minImageExtent.width) {
+            extent.width = capabilities.minImageExtent.width;
+        }
+        if (extent.width > capabilities.maxImageExtent.width) {
+            extent.width = capabilities.maxImageExtent.width;
+        }
+        if (extent.height < capabilities.minImageExtent.height) {
+            extent.height = capabilities.minImageExtent.height;
+        }
+        if (extent.height > capabilities.maxImageExtent.height) {
+            extent.height = capabilities.maxImageExtent.height;
+        }
+    }
+
+    if (extent.width == 0 || extent.height == 0) {
+        cout << "Cannot create swapchain with zero extent." << endl;
+        return false;
+    }
+
+    // Image Count.
+    uint32_t imageCount = capabilities.minImageCount;
+
+    if (imageCount < 2) {
+        imageCount = 2;
+    }
+    if (capabilities.maxImageCount > 0 &&
+        imageCount > capabilities.maxImageCount) {
+        imageCount = capabilities.maxImageCount;
+    }
+
+    // Composite Alpha.
+    const VkCompositeAlphaFlagBitsKHR ALPHA_MODES[] = {
+        VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR,
+        VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+        VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR,
+        VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR
+    };
+
+    VkCompositeAlphaFlagBitsKHR compositeAlpha =
+        VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+    bool alphaFound = false;
+
+    for (VkCompositeAlphaFlagBitsKHR mode : ALPHA_MODES) {
+        if (capabilities.supportedCompositeAlpha & mode) {
+            compositeAlpha = mode;
+            alphaFound = true;
+            break;
+        }
+    }
+
+    if (!alphaFound) {
+        cout << "No supported composite alpha mode." << endl;
+        return false;
+    }
+
+    // Create Swapchain.
+    const VkSwapchainKHR OLD_SWAPCHAIN = mSwapchain;
+
+    VkSwapchainCreateInfoKHR createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+    createInfo.surface = mSurface;
+    createInfo.minImageCount = imageCount;
+    createInfo.imageFormat = surfaceFormat.format;
+    createInfo.imageColorSpace = surfaceFormat.colorSpace;
+    createInfo.imageExtent = extent;
+    createInfo.imageArrayLayers = 1;
+    createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    createInfo.preTransform = capabilities.currentTransform;
+    createInfo.compositeAlpha = compositeAlpha;
+    createInfo.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+    createInfo.clipped = VK_TRUE;
+    createInfo.oldSwapchain = OLD_SWAPCHAIN;
+
+    VkSwapchainKHR newSwapchain = VK_NULL_HANDLE;
+
+    result = vkCreateSwapchainKHR(mDevice, &createInfo, nullptr,
+        &newSwapchain);
+
+    if (result != VK_SUCCESS) {
+        cout << "Failed to create swapchain: " << result << "."
+            << endl;
+        return false;
+    }
+
+    // Retire the previous swapchain.
+    if (OLD_SWAPCHAIN != VK_NULL_HANDLE) {
+        destroySwapchain();
+    }
+
+    // Retrieve Swapchain Images.
+    uint32_t newImageCount = 0;
+
+    result = vkGetSwapchainImagesKHR(mDevice, newSwapchain,
+        &newImageCount, nullptr);
+
+    if (result != VK_SUCCESS || newImageCount == 0) {
+        vkDestroySwapchainKHR(mDevice, newSwapchain, nullptr);
+        cout << "Failed to retrieve swapchain image count." << endl;
+        return false;
+    }
+
+    vector<VkImage> newImages(newImageCount);
+
+    result = vkGetSwapchainImagesKHR(mDevice, newSwapchain,
+        &newImageCount, newImages.data());
+
+    if (result != VK_SUCCESS) {
+        vkDestroySwapchainKHR(mDevice, newSwapchain, nullptr);
+        cout << "Failed to retrieve swapchain images." << endl;
+        return false;
+    }
+
+    // Create Swapchain Image Views.
+    vector<VkImageView> newImageViews(
+        newImageCount, VK_NULL_HANDLE);
+
+    for (size_t i = 0; i < newImages.size(); i++) {
+        VkImageViewCreateInfo viewInfo{};
+        viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+        viewInfo.image = newImages[i];
+        viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+        viewInfo.format = surfaceFormat.format;
+        viewInfo.components = {
+            VK_COMPONENT_SWIZZLE_IDENTITY,
+            VK_COMPONENT_SWIZZLE_IDENTITY,
+            VK_COMPONENT_SWIZZLE_IDENTITY,
+            VK_COMPONENT_SWIZZLE_IDENTITY
+        };
+        viewInfo.subresourceRange = {
+            VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1
+        };
+
+        result = vkCreateImageView(mDevice, &viewInfo, nullptr,
+            &newImageViews[i]);
+
+        if (result != VK_SUCCESS) {
+            for (VkImageView imageView : newImageViews) {
+                if (imageView != VK_NULL_HANDLE) {
+                    vkDestroyImageView(mDevice, imageView, nullptr);
+                }
+            }
+
+            vkDestroySwapchainKHR(mDevice, newSwapchain, nullptr);
+
+            cout << "Failed to create swapchain image view "
+                << i << "." << endl;
+            return false;
+        }
+    }
+
+    // Commit New Swapchain Resources.
+    mSwapchain = newSwapchain;
+    mSwapchainImages = newImages;
+    mSwapchainImageViews = newImageViews;
+    mCanvasWidth = extent.width;
+    mCanvasHeight = extent.height;
+
+    return true;
+}
+
+/**
+ * Destroy method for Vulkan swapchain.
+ */
+void
+Canvas::destroySwapchain() {
+    if (mDevice == VK_NULL_HANDLE) {
+        return;
+    }
+
+    // Swapchain Image Views.
+    for (VkImageView imageView : mSwapchainImageViews) {
+        if (imageView != VK_NULL_HANDLE) {
+            vkDestroyImageView(mDevice, imageView, nullptr);
+        }
+    }
+
+    mSwapchainImageViews.clear();
+    mSwapchainImages.clear();
+
+    // Swapchain.
+    if (mSwapchain != VK_NULL_HANDLE) {
+        vkDestroySwapchainKHR(mDevice, mSwapchain, nullptr);
+        mSwapchain = VK_NULL_HANDLE;
+    }
+}
+
+/**
+ * Recreate method for Vulkan swapchain.
+ */
+bool
+Canvas::recreateSwapchain() {
+    const VkResult WAIT_RESULT = vkQueueWaitIdle(mGraphicsQueue);
+
+    if (WAIT_RESULT != VK_SUCCESS) {
+        cout << "Failed to wait for device idle: " <<
+            WAIT_RESULT << "." << endl;
+        return false;
+    }
+
+    return createSwapchain();
 }
 
 /**
@@ -1367,7 +1823,6 @@ Canvas::getShaderFile(const string& filename) {
 
     return buffer;
 }
-
 /**
  * Instantiates a ShaderModule from a binary shader.
  */

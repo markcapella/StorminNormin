@@ -10,15 +10,6 @@ class SettingsHelper {
 
     public:
 
-        enum SettingsPropertyType {
-            NONE_VALUETYPE,
-            BOOL_VALUETYPE,
-            COLOR_VALUETYPE,
-            SLIDER_VALUETYPE,
-            DIVIDER_VALUETYPE,
-            COMBOBOX_VALUETYPE
-        };
-
         // Tab groups.
         static inline const QString SNOW_FLAKES_TABNAME       = "Snow Flakes";
         static inline const QString STORM_TABNAME             = "Storm";
@@ -84,6 +75,13 @@ class SettingsHelper {
         static inline const QString SHOW_SETTINGS_HINTS_HINT       = "Enable or disable display of these settings descriptions on mouse hover.";
         static inline const QString SHOW_ICONS_ON_BUTTONS_HINT     = "Enable or disable icon display in Dialog buttons.";
 
+
+        // Settings property type.
+        enum SettingsPropertyType { NONE_VALUETYPE, BOOL_VALUETYPE,
+            COLOR_VALUETYPE,SLIDER_VALUETYPE, DIVIDER_VALUETYPE,
+            COMBOBOX_VALUETYPE
+        };
+
         // Settings property struct.
         struct SettingsProperty {
             QString tabname = "";
@@ -97,6 +95,7 @@ class SettingsHelper {
             int rangeMinimum = numeric_limits<int>::min();
             int rangeMaximum = numeric_limits<int>::max();
         };
+
 
         // App settings property configurables. Entries determine
         // order of appearance in Dialog.
